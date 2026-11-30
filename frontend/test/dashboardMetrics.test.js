@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateCourseAcademicAverage,
   countUnsubmittedTasksByStudent,
+  calculateConsecutiveAbsences,
   detectCourseAlerts,
   ALERT_SEVERITY
 } from "../src/modules/cursos/services/dashboardMetrics.js";
@@ -86,4 +87,50 @@ test("HU-31 #337: detectCourseAlerts detecta alertas de asistencia, notas y tare
     trabajosNoEntregados: []
   });
   assert.equal(emptyAlerts.length, 0);
+});
+
+test("HU-33 #361, #364, #371: calculateConsecutiveAbsences calcula rachas y secuencias de inasistencias", () => {
+  // Secuencia con faltas consecutivas activas
+  const records1 = [
+    { fecha: "2026-03-01", estado: "PRESENTE" },
+    { fecha: "2026-03-02", estado: "AUSENTE" },
+    { fecha: "2026-03-03", estado: "AUSENTE" },
+    { fecha: "2026-03-04", estado: "AUSENTE" },
+  ];
+  const r1 = calculateConsecutiveAbsences(records1);
+  assert.equal(r1.currentStreak, 3);
+  assert.equal(r1.maxStreak, 3);
+  assert.deepEqual(r1.dates, ["2026-03-02", "2026-03-03", "2026-03-04"]);
+
+  // Presente corta la racha previa
+  const records2 = [
+    { fecha: "2026-03-01", estado: "AUSENTE" },
+    { fecha: "2026-03-02", estado: "AUSENTE" },
+    { fecha: "2026-03-03", estado: "PRESENTE" },
+    { fecha: "2026-03-04", estado: "AUSENTE" },
+  ];
+  const r2 = calculateConsecutiveAbsences(records2);
+  assert.equal(r2.currentStreak, 1);
+  assert.equal(r2.maxStreak, 2);
+
+  // DetectCourseAlerts emite alerta ALTO o CRITICO según umbrales de inasistencias consecutivas (#365, #366)
+  const students = [{ id: "st-streak", nombre: "Ramiro", apellido: "Benitez" }];
+  const attendanceRecordsByStudent = {
+    "st-streak": [
+      { fecha: "2026-04-01", estado: "AUSENTE" },
+      { fecha: "2026-04-02", estado: "AUSENTE" },
+      { fecha: "2026-04-03", estado: "AUSENTE" }, // 3 consecutivas -> ALTO
+    ]
+  };
+
+  const streakAlerts = detectCourseAlerts({
+    students,
+    attendanceRecordsByStudent,
+    consecutiveAbsenceThresholds: { first: 3, second: 5 }
+  });
+
+  const alertConsecutiva = streakAlerts.find((a) => a.tipo === "INASISTENCIAS_CONSECUTIVAS");
+  assert.ok(alertConsecutiva);
+  assert.equal(alertConsecutiva.severidad, ALERT_SEVERITY.ALTO);
+  assert.equal(alertConsecutiva.valor, "3 consecutivas");
 });

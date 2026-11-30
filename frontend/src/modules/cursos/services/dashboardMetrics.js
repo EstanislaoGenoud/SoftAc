@@ -1,5 +1,5 @@
 /**
- * Métricas y reglas de alertas para el Dashboard del Curso (#337 HU-31 y #329 HU-30)
+ * Métricas y reglas de alertas para el Dashboard del Curso (#337 HU-31, #329 HU-30, #361 HU-33, #372 HU-34)
  */
 
 export const ALERT_SEVERITY = {
@@ -7,6 +7,44 @@ export const ALERT_SEVERITY = {
   ALTO: "ALTO",
   MEDIO: "MEDIO"
 };
+
+/**
+ * Calcula la secuencia de inasistencias consecutivas de un alumno (HU-33 #364, #371)
+ */
+export function calculateConsecutiveAbsences(records = []) {
+  if (!records || records.length === 0) {
+    return { currentStreak: 0, maxStreak: 0, dates: [] };
+  }
+
+  // Ordenar cronológicamente por fecha ascendente
+  const sorted = [...records].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || ""));
+
+  let currentStreak = 0;
+  let maxStreak = 0;
+  let currentDates = [];
+  let maxDates = [];
+
+  for (const item of sorted) {
+    const isAbsence = item.estado === "AUSENTE" || item.estado === "MEDIA_FALTA" || item.presente === false;
+    if (isAbsence) {
+      currentStreak++;
+      if (item.fecha) currentDates.push(item.fecha);
+      if (currentStreak > maxStreak) {
+        maxStreak = currentStreak;
+        maxDates = [...currentDates];
+      }
+    } else {
+      currentStreak = 0;
+      currentDates = [];
+    }
+  }
+
+  return {
+    currentStreak,
+    maxStreak,
+    dates: currentStreak > 0 ? currentDates : maxDates
+  };
+}
 
 /**
  * Calcula el promedio académico general del curso a partir de los promedios de los alumnos
@@ -48,8 +86,11 @@ export function detectCourseAlerts({
   attendancePercentages = [],
   studentAverages = [],
   trabajosNoEntregados = [],
+  attendanceRecordsByStudent = {},
+  consecutiveAbsenceThresholds = { first: 3, second: 5 },
   attendanceThreshold = 75,
-  gradeThreshold = 6
+  gradeThreshold = 6,
+  gradeCriticalThreshold = 4
 }) {
   const alerts = [];
 
@@ -81,7 +122,27 @@ export function detectCourseAlerts({
       student.name ||
       "Alumno";
 
-    // 1. Alerta de Inasistencia
+    // 1. Alerta de Inasistencias Consecutivas (HU-33 #361, #364, #365, #366)
+    const records = attendanceRecordsByStudent[sid] || [];
+    if (records.length > 0) {
+      const { currentStreak, maxStreak } = calculateConsecutiveAbsences(records);
+      const streak = currentStreak > 0 ? currentStreak : maxStreak;
+      if (streak >= (consecutiveAbsenceThresholds.first || 3)) {
+        const isCritical = streak >= (consecutiveAbsenceThresholds.second || 5);
+        alerts.push({
+          id: `alert-streak-${sid}`,
+          alumnoId: sid,
+          alumnoNombre: studentName,
+          tipo: "INASISTENCIAS_CONSECUTIVAS",
+          titulo: `${studentName}: ${streak} inasistencias consecutivas`,
+          descripcion: `Superó el umbral configurado (${isCritical ? consecutiveAbsenceThresholds.second : consecutiveAbsenceThresholds.first} faltas seguidas).`,
+          severidad: isCritical ? ALERT_SEVERITY.CRITICO : ALERT_SEVERITY.ALTO,
+          valor: `${streak} consecutivas`
+        });
+      }
+    }
+
+    // 2. Alerta de Porcentaje General de Asistencia (HU-16 #205)
     const attendance = attendanceMap[sid];
     if (attendance !== undefined && attendance < attendanceThreshold) {
       const isCritical = attendance < 60;
@@ -97,10 +158,10 @@ export function detectCourseAlerts({
       });
     }
 
-    // 2. Alerta de Promedio Académico
+    // 3. Alerta de Promedio Académico / Bajo Rendimiento (HU-34 #372, #374, #376)
     const avg = gradeMap[sid];
     if (avg !== undefined && avg < gradeThreshold) {
-      const isCritical = avg < 4;
+      const isCritical = avg < (gradeCriticalThreshold || 4);
       alerts.push({
         id: `alert-grade-${sid}`,
         alumnoId: sid,
@@ -113,7 +174,7 @@ export function detectCourseAlerts({
       });
     }
 
-    // 3. Alerta de Trabajos No Entregados (#329)
+    // 4. Alerta de Trabajos No Entregados (#329)
     const pendingCount = unsubmittedCountMap[sid] || 0;
     if (pendingCount >= 1) {
       const isCritical = pendingCount >= 3;

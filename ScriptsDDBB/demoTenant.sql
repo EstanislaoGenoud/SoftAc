@@ -120,3 +120,30 @@ CREATE TABLE configuracion_evaluaciones (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
 );
+CREATE TABLE configuracion_alertas (
+    curso_id CHAR(36) PRIMARY KEY,
+    primer_umbral_inasistencias INT NOT NULL DEFAULT 3,
+    segundo_umbral_inasistencias INT NOT NULL DEFAULT 5,
+    limite_bajo_rendimiento DECIMAL(4,2) NOT NULL DEFAULT 6.00,
+    limite_critico_rendimiento DECIMAL(4,2) NOT NULL DEFAULT 4.00,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
+);
+CREATE TABLE alertas (
+    id CHAR(36) PRIMARY KEY,
+    curso_id CHAR(36) NOT NULL,
+    alumno_id CHAR(36) NOT NULL,
+    tipo ENUM('INASISTENCIAS_CONSECUTIVAS', 'BAJO_RENDIMIENTO', 'ASISTENCIA_BAJA') NOT NULL,
+    severidad ENUM('MEDIO', 'ALTO', 'CRITICO') NOT NULL DEFAULT 'MEDIO',
+    estado ENUM('ACTIVA', 'REVISADA', 'DESCARTADA') NOT NULL DEFAULT 'ACTIVA',
+    titulo VARCHAR(255) NOT NULL,
+    descripcion TEXT NULL,
+    detalles JSON NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE,
+    FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
+    INDEX idx_alertas_curso (curso_id),
+    INDEX idx_alertas_alumno (alumno_id),
+    INDEX idx_alertas_tipo_estado (tipo, estado)
+);
