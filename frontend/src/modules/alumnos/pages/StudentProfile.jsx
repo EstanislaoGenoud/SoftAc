@@ -296,6 +296,16 @@ function StudentProfile() {
               Estado: <strong>{profile.estado || "REGULAR"}</strong>
             </p>
           </div>
+          <div style={{ marginTop: "12px" }}>
+            <button
+              type="button"
+              className="btn-report-action"
+              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/reportes/alumno/${studentId}`)}
+              title="Descargar o imprimir informe integral"
+            >
+              <FileTextIcon /> Generar Informe Integral / Imprimir &rarr;
+            </button>
+          </div>
         </header>
 
         {/* 1. RESUMEN VISUAL EJECUTIVO (#350 HU-32) - Barras de progreso e indicador de riesgo */}

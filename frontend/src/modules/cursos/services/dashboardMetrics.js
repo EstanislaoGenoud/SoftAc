@@ -1,5 +1,5 @@
 /**
- * Métricas y reglas de alertas para el Dashboard del Curso (#337 HU-31 y #329 HU-30)
+ * Métricas y reglas de alertas para el Dashboard del Curso (#337 HU-31, #329 HU-30, #361 HU-33 y #372 HU-34)
  */
 
 export const ALERT_SEVERITY = {
@@ -34,20 +34,69 @@ export function countUnsubmittedTasksByStudent(trabajosNoEntregados = []) {
 }
 
 /**
- * Detecta y jerarquiza todas las alertas académicas del curso
+ * #361 HU-33: Calcula la racha de inasistencias consecutivas injustificadas de un alumno
+ * Analiza cronológicamente desde la última clase dictada hacia atrás.
+ * Regla confirmada:
+ * - AUSENTE: suma 1 a la racha.
+ * - AUSENTE_CON_CERTIFICADO (justificada): corta la racha de inasistencias críticas.
+ * - PRESENTE o MEDIA_FALTA: corta la racha de ausencias completas.
+ *
+ * @param {Array<{ fecha: string, estado: string }>} records
+ * @returns {{ streak: number, lastAbsenceDate: string|null }}
+ */
+export function calculateConsecutiveAbsences(records = []) {
+  if (!records || records.length === 0) {
+    return { streak: 0, lastAbsenceDate: null };
+  }
+
+  // Ordenar de más reciente a más antigua
+  const sorted = [...records].sort((a, b) => {
+    const fA = a.fecha || "";
+    const fB = b.fecha || "";
+    return fB.localeCompare(fA);
+  });
+
+  let streak = 0;
+  let lastAbsenceDate = null;
+
+  for (const record of sorted) {
+    const estado = record.estado;
+
+    if (estado === "AUSENTE") {
+      streak += 1;
+      if (!lastAbsenceDate && record.fecha) {
+        lastAbsenceDate = record.fecha;
+      }
+    } else {
+      // Cualquier presencia, media falta o falta con certificado corta la racha
+      break;
+    }
+  }
+
+  return { streak, lastAbsenceDate };
+}
+
+/**
+ * Detecta y jerarquiza todas las alertas académicas del curso (#337, #361, #372)
  * @param {Object} params
  * @param {Array} params.students - Lista de alumnos
  * @param {Array} params.attendancePercentages - Lista de { alumno: { id }, porcentaje }
+ * @param {Object} [params.attendanceRecordsByStudent] - Mapa { [alumnoId]: records[] } para inasistencias consecutivas
  * @param {Array} params.studentAverages - Lista de { studentId, average }
+ * @param {Object} [params.qualitativeGradesByStudent] - Mapa { [alumnoId]: string[] } de notas cualitativas
  * @param {Array} params.trabajosNoEntregados - Lista de trabajos adeudados
- * @param {number} [params.attendanceThreshold=75]
- * @param {number} [params.gradeThreshold=6]
+ * @param {number} [params.consecutiveLimit=3] - Umbral configurable de inasistencias consecutivas
+ * @param {number} [params.attendanceThreshold=75] - Umbral mínimo de asistencia
+ * @param {number} [params.gradeThreshold=6] - Umbral mínimo de promedio
  */
 export function detectCourseAlerts({
   students = [],
   attendancePercentages = [],
+  attendanceRecordsByStudent = {},
   studentAverages = [],
+  qualitativeGradesByStudent = {},
   trabajosNoEntregados = [],
+  consecutiveLimit = 3,
   attendanceThreshold = 75,
   gradeThreshold = 6
 }) {
@@ -81,12 +130,36 @@ export function detectCourseAlerts({
       student.name ||
       "Alumno";
 
-    // 1. Alerta de Inasistencia
+    // 1. #361 HU-33: Alerta por Inasistencias Consecutivas
+    const studentRecords = attendanceRecordsByStudent[sid] || [];
+    const { streak, lastAbsenceDate } = calculateConsecutiveAbsences(studentRecords);
+
+    if (streak >= consecutiveLimit) {
+      const isCritical = streak > consecutiveLimit;
+      const fingerprint = `alert-consec-${sid}-${streak}`;
+      alerts.push({
+        id: `alert-consec-${sid}`,
+        fingerprint,
+        alumnoId: sid,
+        alumnoNombre: studentName,
+        tipo: "INASISTENCIA_CONSECUTIVA",
+        titulo: `${studentName}: ${streak} inasistencias consecutivas`,
+        descripcion: `Faltó a las últimas ${streak} clases de forma consecutiva sin justificación${
+          lastAbsenceDate ? ` (última el ${lastAbsenceDate})` : ""
+        }.`,
+        severidad: isCritical ? ALERT_SEVERITY.CRITICO : ALERT_SEVERITY.ALTO,
+        valor: `${streak} faltas seguidas`
+      });
+    }
+
+    // 2. Alerta de Porcentaje General de Inasistencia
     const attendance = attendanceMap[sid];
     if (attendance !== undefined && attendance < attendanceThreshold) {
       const isCritical = attendance < 60;
+      const fingerprint = `alert-att-${sid}-${attendance}`;
       alerts.push({
         id: `alert-att-${sid}`,
+        fingerprint,
         alumnoId: sid,
         alumnoNombre: studentName,
         tipo: "ASISTENCIA",
@@ -97,12 +170,14 @@ export function detectCourseAlerts({
       });
     }
 
-    // 2. Alerta de Promedio Académico
+    // 3. #372 HU-34: Alerta de Bajo Rendimiento (Numérico y Cualitativo)
     const avg = gradeMap[sid];
     if (avg !== undefined && avg < gradeThreshold) {
       const isCritical = avg < 4;
+      const fingerprint = `alert-grade-${sid}-${avg}`;
       alerts.push({
         id: `alert-grade-${sid}`,
+        fingerprint,
         alumnoId: sid,
         alumnoNombre: studentName,
         tipo: "CALIFICACION",
@@ -111,14 +186,34 @@ export function detectCourseAlerts({
         severidad: isCritical ? ALERT_SEVERITY.CRITICO : ALERT_SEVERITY.MEDIO,
         valor: `${avg}`
       });
+    } else {
+      // Regla de bajo rendimiento cualitativo (#372): "Insuficiente" en 2 o más evaluaciones
+      const qualGrades = qualitativeGradesByStudent[sid] || [];
+      const insuficientes = qualGrades.filter((g) => g === "Insuficiente").length;
+      if (insuficientes >= 2) {
+        const fingerprint = `alert-grade-qual-${sid}-${insuficientes}`;
+        alerts.push({
+          id: `alert-grade-qual-${sid}`,
+          fingerprint,
+          alumnoId: sid,
+          alumnoNombre: studentName,
+          tipo: "CALIFICACION",
+          titulo: `${studentName}: Bajo rendimiento cualitativo (${insuficientes} Insuficientes)`,
+          descripcion: `Acumula ${insuficientes} evaluaciones con calificación Insuficiente en el período.`,
+          severidad: ALERT_SEVERITY.ALTO,
+          valor: `${insuficientes} Insuficientes`
+        });
+      }
     }
 
-    // 3. Alerta de Trabajos No Entregados (#329)
+    // 4. Alerta de Trabajos No Entregados (#329)
     const pendingCount = unsubmittedCountMap[sid] || 0;
     if (pendingCount >= 1) {
       const isCritical = pendingCount >= 3;
+      const fingerprint = `alert-task-${sid}-${pendingCount}`;
       alerts.push({
         id: `alert-task-${sid}`,
+        fingerprint,
         alumnoId: sid,
         alumnoNombre: studentName,
         tipo: "TAREA",

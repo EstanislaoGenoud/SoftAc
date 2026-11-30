@@ -97,6 +97,11 @@ export function summarizeAttendance(records = []) {
 export async function getAttendance(claseId) {
   const localRecords = readLocalAttendance(claseId);
 
+  // Si la clase es un mock local generado en el cliente, evitamos peticiones HTTP al servidor que devolverían 404
+  if (String(claseId).startsWith("mock-")) {
+    return localRecords;
+  }
+
   try {
     const response = await fetch(`${API_URL}/asistencias/clase/${claseId}`, {
       method: "GET",

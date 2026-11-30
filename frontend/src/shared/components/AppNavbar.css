@@ -1,8 +1,14 @@
+.app-navbar-slot {
+  height: 65px;
+}
+
 .app-navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
   z-index: 30;
   width: 100%;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-soft);
@@ -108,6 +114,10 @@
 }
 
 @media (max-width: 480px) {
+  .app-navbar-slot {
+    height: 59px;
+  }
+
   .app-navbar-content {
     width: calc(100% - 24px);
     gap: 8px;
