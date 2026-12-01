@@ -29,7 +29,8 @@ import {
   PlusIcon,
   TaskIcon,
   CrossIcon,
-  ChartBarIcon
+  ChartBarIcon,
+  CalendarIcon
 } from "@/shared/components/Icon";
 import "../styles/CourseDetail.css";
 
@@ -302,7 +303,7 @@ function CourseDetail() {
               <h1>{course.nombre || course.name}</h1>
             </div>
             <span className="course-detail-student-pill">
-              <StudentIcon /> {studentCount}
+              <StudentIcon /> {studentCount} {studentCount === 1 ? "alumno" : "alumnos"}
             </span>
           </div>
           <p className="course-detail-subtitle">
@@ -323,9 +324,9 @@ function CourseDetail() {
           }}
         />
 
-        {/* 2. ACCESOS RÁPIDOS DE GESTIÓN (Grilla 2x2 en móvil) */}
-        <section className="course-detail-management" aria-label="Módulos de gestión">
-          <h2>Gestión académica</h2>
+        {/* 2. ACCESOS RÁPIDOS DE GESTIÓN (Grilla 2x2) */}
+        <section className="course-detail-management" aria-label="Acciones rápidas">
+          <h2>Acciones rápidas</h2>
           <div className="course-management-options">
             <button
               type="button"
@@ -335,7 +336,7 @@ function CourseDetail() {
               <span>
                 <CheckIcon /> Asistencia
               </span>
-              <small>Tomar lista y clases</small>
+              <small>Tomar lista &rarr;</small>
             </button>
 
             <button
@@ -344,9 +345,9 @@ function CourseDetail() {
               onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/evaluaciones`)}
             >
               <span>
-                <CourseIcon /> Evaluaciones
+                <CourseIcon /> Notas &amp; Eval
               </span>
-              <small>Exámenes y notas</small>
+              <small>Calificaciones &rarr;</small>
             </button>
 
             <button
@@ -357,7 +358,7 @@ function CourseDetail() {
               <span>
                 <StudentIcon /> Alumnos
               </span>
-              <small>Fichas ({studentCount})</small>
+              <small>Fichas ({studentCount}) &rarr;</small>
             </button>
 
             <button
@@ -372,9 +373,20 @@ function CourseDetail() {
               </span>
               <small className={unsubmittedTasks.length > 0 ? "text-warning-hint" : ""}>
                 {unsubmittedTasks.length > 0
-                  ? `${unsubmittedTasks.length} adeudados`
-                  : "Crear y revisar"}
+                  ? `${unsubmittedTasks.length} adeudadas →`
+                  : "Crear y revisar →"}
               </small>
+            </button>
+
+            <button
+              type="button"
+              className="course-management-option"
+              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/horario`)}
+            >
+              <span>
+                <CalendarIcon /> Horario
+              </span>
+              <small>Días y cursada &rarr;</small>
             </button>
 
             <button

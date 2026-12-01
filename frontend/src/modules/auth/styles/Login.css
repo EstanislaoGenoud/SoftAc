@@ -53,39 +53,54 @@
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group label {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.form-group input {
+.floating-field {
+  position: relative;
   width: 100%;
+}
+
+.floating-field input {
+  width: 100%;
+  height: 60px;
   box-sizing: border-box;
-
-  padding: 14px 16px;
-
+  padding: 24px 16px 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-
+  border-radius: 16px;
   font-size: 16px;
+  line-height: 1.25;
   outline: none;
   color: var(--text-h);
   background: #fbfcfa;
   transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.form-group input:focus {
+.floating-field input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(8, 127, 123, 0.1);
+}
+
+.floating-field label {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text);
+  pointer-events: none;
+  text-align: left;
+  transition: top 150ms ease, transform 150ms ease, font-size 150ms ease, color 150ms ease;
+}
+
+.floating-field input:focus + label,
+.floating-field input:not(:placeholder-shown) + label {
+  top: 10px;
+  transform: translateY(0);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .password-input-wrapper {
@@ -95,64 +110,89 @@
 }
 
 .password-input-wrapper input {
-  padding-right: 88px;
+  padding-right: 52px;
 }
 
 .login-form .password-visibility-button {
   position: absolute;
-  right: 8px;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  white-space: nowrap;
-  padding: 6px 8px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 18px;
   cursor: pointer;
-  transform: none;
 }
 
 .login-form .password-visibility-button:hover {
   background: var(--accent-light);
   color: var(--accent);
-  transform: none;
 }
 
-.forgot-password {
-  text-align: right;
-  margin-top: -8px;
-}
-
-.forgot-password a {
-  color: var(--accent);
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.login-form button {
+.login-form .login-submit-button {
+  width: 100%;
+  height: 46px;
+  margin-top: 2px;
   border: none;
-  border-radius: 10px;
-
-  padding: 14px;
-
+  border-radius: 9999px;
+  padding: 0 20px;
   font-size: 16px;
   font-weight: 600;
-
   cursor: pointer;
-
   background: var(--accent);
-  color: white;
-  transition: background 180ms ease, transform 180ms ease;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 180ms ease;
 }
 
-.login-form button:hover {
+.login-form .login-submit-button:hover {
   background: #066966;
-  transform: translateY(-2px);
+}
+
+.login-form .forgot-password-link {
+  align-self: center;
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-form .forgot-password-link:hover {
+  text-decoration: underline;
+}
+
+.login-form .create-account-button {
+  width: 100%;
+  height: 46px;
+  margin-top: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 9999px;
+  padding: 0 20px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.login-form .create-account-button:hover {
+  background: var(--accent-light);
 }
 
 @media (max-width: 480px) {

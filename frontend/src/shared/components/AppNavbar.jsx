@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import AccountMenu from "./AccountMenu";
-import { ArrowLeftIcon } from "./Icon";
+import { ArrowLeftIcon, HomeIcon } from "./Icon";
 import "./AppNavbar.css";
 
 function AppNavbar({ showAccountMenu = true }) {
@@ -38,6 +38,17 @@ function AppNavbar({ showAccountMenu = true }) {
             </button>
           )}
           <span className="app-navbar-brand">Gestión Académica</span>
+          {showAccountMenu && (
+            <button
+              type="button"
+              className="app-navbar-home"
+              aria-label="Ir al inicio"
+              onClick={() => navigate("/escuelas")}
+            >
+              <HomeIcon />
+              <span className="app-navbar-home-label">Inicio</span>
+            </button>
+          )}
           {showAccountMenu && <AccountMenu />}
         </div>
       </nav>

@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { coursesData, getCourseById } from "@/modules/cursos";
 import { getStudentsByCourse, normalizeStudent, studentsData } from "@/modules/alumnos";
-import { PlusIcon } from "@/shared/components/Icon";
+import { PlusIcon, TrashIcon } from "@/shared/components/Icon";
 import {
   calculateStudentAverage,
   createEvaluacion,
+  deleteEvaluacion,
   EVALUATION_TYPES,
   getCalificacionesByEvaluacion,
   getConfiguracionEvaluacion,
@@ -267,6 +268,34 @@ function Evaluations() {
     }
   }
 
+  async function handleDeleteEvaluation(evaluation) {
+    const confirmed = window.confirm(
+      `¿Querés eliminar la evaluación "${evaluation.nombre}"? También se eliminarán sus notas.`
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setSuccess("");
+    try {
+      await deleteEvaluacion(evaluation.id);
+      setEvaluations((current) => current.filter((item) => item.id !== evaluation.id));
+      setGradesByEvaluation((current) => {
+        const next = { ...current };
+        delete next[evaluation.id];
+        return next;
+      });
+      if (selectedEvaluationId === evaluation.id) {
+        setSelectedEvaluationId("");
+        setGrades({});
+        setGradesMessage("");
+        setGradesError("");
+      }
+      setSuccess("Evaluación eliminada correctamente.");
+    } catch (deleteError) {
+      setError(deleteError.message || "No se pudo eliminar la evaluación.");
+    }
+  }
+
   return (
     <main className="evaluations-page">
       <section className="evaluations-card">
@@ -450,9 +479,14 @@ function Evaluations() {
                     )}
                   </div>
                   {evaluation.descripcion && <p className="evaluation-description">{evaluation.descripcion}</p>}
-                  <button type="button" className="evaluation-grade-button" onClick={() => selectedEvaluationId === evaluation.id ? (setSelectedEvaluationId(""), setGradesMessage(""), setGradesError("")) : selectEvaluation(evaluation.id)}>
-                    {selectedEvaluationId === evaluation.id ? "Cerrar carga de notas" : "Cargar notas"}
-                  </button>
+                  <div className="evaluation-item-actions">
+                    <button type="button" className="evaluation-grade-button" onClick={() => selectedEvaluationId === evaluation.id ? (setSelectedEvaluationId(""), setGradesMessage(""), setGradesError("")) : selectEvaluation(evaluation.id)}>
+                      {selectedEvaluationId === evaluation.id ? "Cerrar carga de notas" : "Cargar notas"}
+                    </button>
+                    <button type="button" className="evaluation-delete-button" onClick={() => handleDeleteEvaluation(evaluation)}>
+                      <TrashIcon /> Eliminar
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>

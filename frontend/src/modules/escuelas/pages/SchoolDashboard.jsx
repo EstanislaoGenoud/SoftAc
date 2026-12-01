@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getSchoolById } from "../services/schoolService";
+import { getSchoolById, getSchoolStudentCount } from "../services/schoolService";
 import { CourseIcon, StudentIcon, CheckIcon, EditIcon } from "@/shared/components/Icon";
 import "../styles/SchoolDashboard.css";
 
@@ -22,7 +22,8 @@ function SchoolDashboard() {
         async function fetchSchool() {
             try {
                 const data = await getSchoolById(id);
-                setSchool(data);
+                const studentsCount = await getSchoolStudentCount(data.cursos || []);
+                setSchool({ ...data, students: studentsCount });
             } catch (err) {
                 console.error("Error al obtener escuela:", err);
                 setError(true);

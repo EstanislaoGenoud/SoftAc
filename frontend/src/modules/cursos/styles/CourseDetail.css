@@ -415,8 +415,8 @@
   }
 
   .course-management-options {
-    grid-template-columns: repeat(3, minmax(150px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .course-management-option {
@@ -605,6 +605,68 @@
   font-weight: 700;
   color: var(--accent);
   white-space: nowrap;
+}
+
+.alerts-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.alerts-banner-icon.is-warning {
+  background: rgba(200, 76, 85, 0.14);
+  color: var(--danger);
+}
+
+.alerts-banner-icon.is-ok {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.alerts-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.alerts-banner-text h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.alerts-banner-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.alerts-ver-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.course-alerts-container.alerts-has-pending .alerts-ver-pill {
+  border-color: rgba(200, 76, 85, 0.35);
+  color: var(--danger);
 }
 
 @media (max-width: 479px) {
@@ -992,6 +1054,81 @@
   background: var(--accent-light);
   color: var(--accent);
   border-color: var(--accent-border);
+}
+
+/* Franja horizontal de Desempeño general (Opción 1) */
+.course-summary-strip {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.course-summary-title {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  text-align: left;
+}
+
+.course-summary-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.course-summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.course-summary-item:hover {
+  border-color: var(--accent);
+}
+
+.summary-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.summary-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-h);
+  line-height: 1.1;
+}
+
+.summary-value-date {
+  font-size: 1.05rem;
+}
+
+.course-summary-item.metric-good .summary-value {
+  color: var(--accent);
+}
+
+.course-summary-item.metric-warning .summary-value {
+  color: #d97706;
+}
+
+.course-summary-item.metric-danger .summary-value {
+  color: var(--danger);
 }
 
 /* Grilla de Métricas del Curso */

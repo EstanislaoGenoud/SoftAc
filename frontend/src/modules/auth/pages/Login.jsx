@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { login, register } from "../services/authService";
-import { PlusIcon } from "@/shared/components/Icon";
+import { PlusIcon, StudentIcon, LockIcon, UnlockIcon } from "@/shared/components/Icon";
 import "../styles/Login.css";
 
 function Login() {
@@ -39,65 +39,66 @@ function Login() {
         <main className="login-page">
             <section className="login-card">
                 <div className="login-header">
-                    <div className="login-logo"></div>
+                    <div className="login-logo">
+                        <StudentIcon />
+                    </div>
                     <h1>Gestion Academica</h1>
                     <p>Administra tus instituciones, cursos y alumnos desde un solo lugar.</p>
                 </div>
 
                 <form className="login-form" onSubmit={handleSubmit}>
-                    <div className="form-group">
-                        <label htmlFor="email">Email</label>
+                    <div className="floating-field">
                         <input
                             id="email"
                             type="email"
-                            placeholder="Ingresa tu correo"
+                            placeholder=" "
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                         />
+                        <label htmlFor="email">Correo electrónico</label>
                     </div>
 
-                    <div className="form-group">
+                    <div className="floating-field password-input-wrapper">
+                        <input
+                            id="password"
+                            type={showPassword ? "text" : "password"}
+                            placeholder=" "
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                        />
                         <label htmlFor="password">Contraseña</label>
-                        <div className="password-input-wrapper">
-                            <input
-                                id="password"
-                                type={showPassword ? "text" : "password"}
-                                placeholder="Ingresa tu contraseña"
-                                value={password}
-                                onChange={(event) => setPassword(event.target.value)}
-                            />
-                            <button
-                                type="button"
-                                className="password-visibility-button"
-                                onClick={() => setShowPassword((visible) => !visible)}
-                                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                                aria-pressed={showPassword}
-                            >
-                                {showPassword ? "Ocultar" : "Mostrar"}
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            className="password-visibility-button"
+                            onClick={() => setShowPassword((visible) => !visible)}
+                            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                            aria-pressed={showPassword}
+                        >
+                            {showPassword ? <UnlockIcon /> : <LockIcon />}
+                        </button>
                     </div>
 
-                    <button type="submit">
+                    <button type="submit" className="login-submit-button">
                         {isRegistering ? <><PlusIcon /> Crear cuenta</> : "Iniciar sesión"}
-                    </button>
-                    
-                    <button type="button"
-                        className="forgot-password-link"
-                        onClick={() => setIsRegistering(!isRegistering)}
-                        style={{ marginTop: '10px' }}
-                    >
-                        {isRegistering ? "¿Ya tienes cuenta? Inicia sesión aquí" : "¿No tienes cuenta? Regístrate aquí"}
                     </button>
 
                     {!isRegistering && (
-                        <button type="button"
+                        <button
+                            type="button"
                             className="forgot-password-link"
                             onClick={() => navigate("/recuperar-contrasena")}
                         >
                             ¿Olvidaste tu contraseña?
                         </button>
                     )}
+
+                    <button
+                        type="button"
+                        className="create-account-button"
+                        onClick={() => setIsRegistering(!isRegistering)}
+                    >
+                        {isRegistering ? "¿Ya tienes cuenta? Inicia sesión" : "Crear cuenta nueva"}
+                    </button>
                 </form>
             </section>
         </main>

@@ -174,6 +174,19 @@ export async function getTareaById(tareaId) {
   return tareas.find((t) => String(t.id) === String(tareaId)) || null;
 }
 
+/**
+ * Elimina una tarea y sus entregas asociadas
+ */
+export async function deleteTarea(tareaId) {
+  const targetId = String(tareaId);
+  const tareas = readTareas().filter((t) => String(t.id) !== targetId);
+  writeTareas(tareas);
+
+  const entregas = readEntregas().filter((e) => String(e.tareaId) !== targetId);
+  writeEntregas(entregas);
+  return { deleted: true, id: tareaId };
+}
+
 /* =========================================================================
    #321 HU-29: REGISTRAR ENTREGA DE TAREA
    ========================================================================= */

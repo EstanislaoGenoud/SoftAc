@@ -8,7 +8,8 @@ import {
   getEntregasByTarea,
   summarizeEntregas,
   getTrabajosNoEntregados,
-  saveEntrega
+  saveEntrega,
+  deleteTarea
 } from "../services/tareaService";
 import TaskCard from "../components/TaskCard";
 import CreateTaskModal from "../components/CreateTaskModal";
@@ -69,6 +70,27 @@ export function Tasks() {
     setTareas((prev) => [nuevaTarea, ...prev.filter((t) => t.id !== nuevaTarea.id)]);
     setNotification("Tarea creada exitosamente.");
     setTimeout(() => setNotification(""), 4000);
+  }
+
+  async function handleDeleteTarea(tarea) {
+    const confirmed = window.confirm(
+      `¿Querés eliminar la tarea "${tarea.titulo}"? También se eliminarán sus entregas registradas.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await deleteTarea(tarea.id);
+      setTareas((prev) => prev.filter((item) => item.id !== tarea.id));
+      setEntregasByTaskId((prev) => {
+        const next = { ...prev };
+        delete next[tarea.id];
+        return next;
+      });
+      setNotification("Tarea eliminada correctamente.");
+      setTimeout(() => setNotification(""), 4000);
+    } catch (err) {
+      alert(`Error al eliminar la tarea: ${err.message}`);
+    }
   }
 
   const noEntregados = useMemo(() => {
@@ -218,6 +240,7 @@ export function Tasks() {
                       key={tarea.id}
                       tarea={tarea}
                       entregasSummary={summary}
+                      onDeleteTarea={handleDeleteTarea}
                     />
                   );
                 })}

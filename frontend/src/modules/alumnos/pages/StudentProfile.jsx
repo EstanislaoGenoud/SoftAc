@@ -23,7 +23,8 @@ import {
   CheckIcon,
   CrossIcon,
   CourseIcon,
-  TaskIcon
+  TaskIcon,
+  FileTextIcon
 } from "@/shared/components/Icon";
 import "@/modules/cursos/styles/CourseDetail.css";
 import "../styles/Students.css";
