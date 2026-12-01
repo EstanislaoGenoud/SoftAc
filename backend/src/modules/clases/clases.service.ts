@@ -115,8 +115,7 @@ export class ClasesService {
       }
     }
 
-    // Un curso sin clases es un estado válido: el cliente muestra la opción
-    // para registrar la primera clase.
+    // Un curso sin clases es un estado válido: el cliente ofrece registrar la primera.
     return ultima;
   }
 
