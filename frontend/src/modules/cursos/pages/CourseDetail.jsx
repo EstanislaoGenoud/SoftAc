@@ -18,6 +18,7 @@ import {
   detectCourseAlerts,
   calculateCourseAcademicAverage
 } from "../services/dashboardMetrics";
+import { getCourseAlertSettings, syncCourseAlertSettings } from "../services/alertService";
 import CourseAlertsSection from "../components/CourseAlertsSection";
 import CourseMetricsGrid from "../components/CourseMetricsGrid";
 import { UnsubmittedTasksList } from "@/modules/tareas";
@@ -27,7 +28,8 @@ import {
   CourseIcon,
   PlusIcon,
   TaskIcon,
-  CrossIcon
+  CrossIcon,
+  ChartBarIcon
 } from "@/shared/components/Icon";
 import "../styles/CourseDetail.css";
 
@@ -58,8 +60,10 @@ function CourseDetail() {
   // Última clase
   const [ultimaClase, setUltimaClase] = useState(null);
 
-  // Alertas
+  // Alertas (#361 HU-33 y #372 HU-34)
   const [alerts, setAlerts] = useState([]);
+  const [alertSettings, setAlertSettings] = useState(() => getCourseAlertSettings(courseId));
+  const [alertRefreshTrigger, setAlertRefreshTrigger] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -96,10 +100,27 @@ function CourseDetail() {
         console.warn("Aviso API Clases:", err.message);
       }
 
-      // 4. Cargar asistencia del curso de forma resiliente
+      // 4. Cargar asistencia del curso de forma resiliente y acumular historial por alumno (#361)
       let attPerc = null;
       let attList = [];
+      const attendanceRecordsByStudent = {};
+
       try {
+        const classes = await getClasesByCursoMateria(courseId).catch(() => []);
+        const records = [];
+
+        for (const currentClass of classes) {
+          const attendance = await getAttendance(currentClass.id).catch(() => ({}));
+          for (const [stId, rec] of Object.entries(attendance)) {
+            if (!attendanceRecordsByStudent[stId]) attendanceRecordsByStudent[stId] = [];
+            attendanceRecordsByStudent[stId].push({
+              ...rec,
+              fecha: currentClass.fecha
+            });
+            records.push(rec);
+          }
+        }
+
         // Intentar endpoint de cálculo backend
         const backendPercentages = await getAttendancePercentagesByCourse(courseId).catch(() => null);
         if (Array.isArray(backendPercentages) && backendPercentages.length > 0) {
@@ -107,15 +128,16 @@ function CourseDetail() {
           const sum = backendPercentages.reduce((acc, curr) => acc + (curr.porcentaje || 0), 0);
           attPerc = Math.round(sum / backendPercentages.length);
         } else {
-          // Fallback al cálculo acumulativo de clases locales
-          const classes = await getClasesByCursoMateria(courseId).catch(() => []);
-          const records = [];
-          for (const currentClass of classes) {
-            const attendance = await getAttendance(currentClass.id).catch(() => ({}));
-            records.push(...Object.values(attendance));
-          }
           attPerc = calculateAttendancePercentage(records);
+          attList = loadedStudents.map((st) => {
+            const stRecs = attendanceRecordsByStudent[st.id] || [];
+            return {
+              alumno: { id: st.id, nombre: st.nombre, apellido: st.apellido },
+              porcentaje: calculateAttendancePercentage(stRecs) ?? 100
+            };
+          });
         }
+
         if (active) {
           setAttendancePercentage(attPerc);
           setAttendanceList(attList);
@@ -124,12 +146,26 @@ function CourseDetail() {
         console.warn("Aviso cálculo asistencia:", err.message);
       }
 
-      // 5. Cargar calificaciones y calcular promedio académico general
+      // 5. Cargar calificaciones y calcular promedio académico general (#372)
       let avgList = [];
+      const qualitativeGradesByStudent = {};
+
       try {
         const resumen = await getResumenAcademicoCurso(courseId, loadedStudents.map((st) => st.id));
         if (resumen.evaluations.length > 0 && loadedStudents.length > 0) {
           avgList = resumen.averages.map(({ studentId, average }) => ({ studentId, average }));
+
+          // Recopilar calificaciones cualitativas para bajo rendimiento (#372)
+          for (const ev of resumen.evaluations) {
+            const calificaciones = resumen.gradesByEvaluation[ev.id] || {};
+            for (const st of loadedStudents) {
+              const stCal = calificaciones[st.id];
+              if (stCal && typeof stCal === "string") {
+                if (!qualitativeGradesByStudent[st.id]) qualitativeGradesByStudent[st.id] = [];
+                qualitativeGradesByStudent[st.id].push(stCal);
+              }
+            }
+          }
 
           const courseAvg = calculateCourseAcademicAverage(avgList);
           if (active) {
@@ -150,15 +186,20 @@ function CourseDetail() {
         console.warn("Aviso trabajos no entregados:", err.message);
       }
 
-      // 7. Detección consolidada de alertas (#337)
+      // 7. Detección consolidada de alertas (#337, #361, #372)
       try {
+        const currentSettings = await syncCourseAlertSettings(courseId);
+        if (active) setAlertSettings(currentSettings);
         const detectedAlerts = detectCourseAlerts({
           students: loadedStudents,
           attendancePercentages: attList,
+          attendanceRecordsByStudent,
           studentAverages: avgList,
+          qualitativeGradesByStudent,
           trabajosNoEntregados: unsubmitted,
-          attendanceThreshold: 75,
-          gradeThreshold: 6
+          consecutiveLimit: currentSettings.consecutiveLimit,
+          attendanceThreshold: currentSettings.attendanceThreshold,
+          gradeThreshold: currentSettings.gradeThreshold
         });
         if (active) setAlerts(detectedAlerts);
       } catch (err) {
@@ -173,7 +214,7 @@ function CourseDetail() {
     return () => {
       active = false;
     };
-  }, [courseId]);
+  }, [courseId, alertRefreshTrigger]);
 
   function handleStudentEnrolled(newStudent) {
     setStudents((prev) => [newStudent, ...prev]);
@@ -255,8 +296,18 @@ function CourseDetail() {
           </p>
         </header>
 
-        {/* 1. SECCIÓN DE ALERTAS (#337 HU-31) - Prioridad visual en pantallas chicas */}
-        <CourseAlertsSection alerts={alerts} />
+        {/* 1. SECCIÓN DE ALERTAS (#337 HU-31, #361 HU-33, #372 HU-34) - Prioridad visual en pantallas chicas */}
+        <CourseAlertsSection
+          alerts={alerts}
+          settings={alertSettings}
+          onSettingsChange={(newSettings) => {
+            setAlertSettings(newSettings);
+            setAlertRefreshTrigger((prev) => prev + 1);
+          }}
+          onAlertStatusChange={() => {
+            setAlertRefreshTrigger((prev) => prev + 1);
+          }}
+        />
 
         {/* 2. TARJETAS DE MÉTRICAS DEL CURSO (#337 HU-31) */}
         <CourseMetricsGrid
@@ -317,6 +368,17 @@ function CourseDetail() {
                   ? `${unsubmittedTasks.length} adeudados`
                   : "Crear tareas y entregas"}
               </small>
+            </button>
+
+            <button
+              type="button"
+              className="course-management-option"
+              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/reportes`)}
+            >
+              <span>
+                <ChartBarIcon /> Reportes y Auditoría
+              </span>
+              <small>Planillas de asistencia, notas e informe integral</small>
             </button>
           </div>
         </section>

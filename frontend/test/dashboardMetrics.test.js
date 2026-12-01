@@ -129,8 +129,8 @@ test("HU-33 #361, #364, #371: calculateConsecutiveAbsences calcula rachas y secu
     consecutiveAbsenceThresholds: { first: 3, second: 5 }
   });
 
-  const alertConsecutiva = streakAlerts.find((a) => a.tipo === "INASISTENCIAS_CONSECUTIVAS");
+  const alertConsecutiva = streakAlerts.find((a) => a.tipo === "INASISTENCIA_CONSECUTIVA");
   assert.ok(alertConsecutiva);
   assert.equal(alertConsecutiva.severidad, ALERT_SEVERITY.ALTO);
-  assert.equal(alertConsecutiva.valor, "3 consecutivas");
+  assert.equal(alertConsecutiva.valor, "3 faltas seguidas");
 });

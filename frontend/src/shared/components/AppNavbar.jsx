@@ -19,27 +19,29 @@ function AppNavbar({ showAccountMenu = true }) {
   const canGoBack = backPath !== "/";
 
   return (
-    <nav className="app-navbar" aria-label="Navegación principal">
-      <div className="app-navbar-content">
-        {canGoBack && (
-          <button
-            type="button"
-            className="app-navbar-back"
-            onClick={() => navigate(
-              backPath,
-              location.state?.backToCourses
-                ? { state: { courseModule: location.state.courseModule } }
-                : undefined
-            )}
-          >
-            <ArrowLeftIcon />
-            <span>Volver</span>
-          </button>
-        )}
-        <span className="app-navbar-brand">Gestión Académica</span>
-        {showAccountMenu && <AccountMenu />}
-      </div>
-    </nav>
+    <div className="app-navbar-slot">
+      <nav className="app-navbar" aria-label="Navegación principal">
+        <div className="app-navbar-content">
+          {canGoBack && (
+            <button
+              type="button"
+              className="app-navbar-back"
+              aria-label="Volver"
+              onClick={() => navigate(
+                backPath,
+                location.state?.backToCourses
+                  ? { state: { courseModule: location.state.courseModule } }
+                  : undefined
+              )}
+            >
+              <ArrowLeftIcon />
+            </button>
+          )}
+          <span className="app-navbar-brand">Gestión Académica</span>
+          {showAccountMenu && <AccountMenu />}
+        </div>
+      </nav>
+    </div>
   );
 }
 

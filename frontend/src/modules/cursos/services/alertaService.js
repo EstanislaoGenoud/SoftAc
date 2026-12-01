@@ -2,10 +2,13 @@
  * Servicio frontend de Alertas Académicas (Sprint 6: HU-33 #361, HU-34 #372)
  */
 
-const API_BASE_URL = "http://localhost:3000/api";
+const API_BASE_URL = "http://localhost:3000";
 
 function getAuthToken() {
-  return localStorage.getItem("token") || "";
+  if (typeof localStorage !== "undefined") {
+    return localStorage.getItem("token") || "";
+  }
+  return "";
 }
 
 /**

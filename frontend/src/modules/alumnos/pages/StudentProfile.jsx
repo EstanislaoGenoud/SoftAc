@@ -23,7 +23,8 @@ import {
   CheckIcon,
   CrossIcon,
   CourseIcon,
-  TaskIcon
+  TaskIcon,
+  FileTextIcon
 } from "@/shared/components/Icon";
 import "@/modules/cursos/styles/CourseDetail.css";
 import "../styles/Students.css";
@@ -273,6 +274,16 @@ function StudentProfile() {
             <p>
               Estado: <strong>{profile.estado || "REGULAR"}</strong>
             </p>
+          </div>
+          <div style={{ marginTop: "12px" }}>
+            <button
+              type="button"
+              className="btn-report-action"
+              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/reportes/alumno/${studentId}`)}
+              title="Descargar o imprimir informe integral"
+            >
+              <FileTextIcon /> Generar Informe Integral / Imprimir &rarr;
+            </button>
           </div>
         </header>
 
