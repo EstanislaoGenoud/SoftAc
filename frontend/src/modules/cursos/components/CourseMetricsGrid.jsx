@@ -136,7 +136,7 @@ export function CourseMetricsGrid({
 
       {/* 4. Trabajos adeudados (#329) */}
       <article
-        className={`course-metric-card ${unsubmittedCount > 0 ? "metric-danger" : "metric-good"}`}
+        className={`course-metric-card ${unsubmittedCount > 0 ? "metric-warning" : "metric-good"}`}
         onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/tareas`)}
         tabIndex={0}
         role="button"
@@ -162,7 +162,7 @@ export function CourseMetricsGrid({
 
       {/* 5. Última clase dictada */}
       <article
-        className="course-metric-card metric-neutral metric-full-mobile"
+        className="course-metric-card metric-neutral metric-full-mobile metric-last-class-card"
         onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/asistencia`)}
         tabIndex={0}
         role="button"
@@ -180,12 +180,14 @@ export function CourseMetricsGrid({
           </span>
           <span className="metric-tag">Última clase</span>
         </div>
-        <div className="metric-value-text">
-          {ultimaClase ? formatFecha(ultimaClase.fecha) : "Sin clases"}
+        <div className="metric-last-class-info">
+          <div className="metric-value-text">
+            {ultimaClase ? formatFecha(ultimaClase.fecha) : "Sin clases"}
+          </div>
+          <p className="metric-hint truncate">
+            {ultimaClase?.tema || "Registrar primera clase"}
+          </p>
         </div>
-        <p className="metric-hint truncate">
-          {ultimaClase?.tema || "Registrar primera clase"}
-        </p>
       </article>
     </section>
   );
