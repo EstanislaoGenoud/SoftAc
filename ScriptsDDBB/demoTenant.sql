@@ -53,7 +53,7 @@ CREATE TABLE inscripciones (
 CREATE TABLE horarios (
     id CHAR(36) PRIMARY KEY,
     curso_materia_id CHAR(36) NOT NULL,
-    dia_semana TINYINT NOT NULL CHECK (dia_semana BETWEEN 1 AND 7),
+    dia_semana VARCHAR(15) NOT NULL,
     hora_inicio TIME NOT NULL,
     hora_fin TIME NOT NULL,
     FOREIGN KEY (curso_materia_id) REFERENCES cursos_materias(id) ON DELETE CASCADE

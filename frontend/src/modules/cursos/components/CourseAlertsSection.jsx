@@ -19,7 +19,8 @@ export function CourseAlertsSection({
   const { id, courseId } = useParams();
   const navigate = useNavigate();
 
-  // Estados de interfaz
+  // Estados de interfaz (Opción 1: banner compacto arriba, desplegable al tocar "Ver")
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("pending"); // "pending" | "attended"
   const [showSettings, setShowSettings] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -75,43 +76,78 @@ export function CourseAlertsSection({
     }
   };
 
+  const hasPending = pending.length > 0;
+  const criticalSummary = criticalCount > 0 ? `${criticalCount} ${criticalCount === 1 ? "crítica" : "críticas"}` : null;
+  const otherCount = pending.length - criticalCount;
+  const otherSummary = otherCount > 0 ? `${otherCount} ${otherCount === 1 ? "aviso" : "avisos"}` : null;
+  const summaryText = hasPending
+    ? [criticalSummary, otherSummary].filter(Boolean).join(" · ")
+    : "Sin situaciones de riesgo";
+
   return (
-    <section className="course-alerts-container" aria-label="Alertas y seguimiento pedagógico">
-      <header className="course-alerts-header">
+    <section
+      className={`course-alerts-container ${
+        hasPending ? "alerts-has-pending" : "alerts-empty"
+      } ${!isPanelOpen ? "alerts-collapsed" : ""}`}
+      aria-label="Alertas y seguimiento pedagógico"
+    >
+      <header
+        className="course-alerts-header course-alerts-banner-toggle"
+        onClick={() => setIsPanelOpen((prev) => !prev)}
+        role="button"
+        tabIndex={0}
+        aria-expanded={isPanelOpen}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setIsPanelOpen((prev) => !prev);
+          }
+        }}
+      >
         <div className="alerts-title-group">
-          <span className="alerts-warning-badge" role="status">
-            <CrossIcon /> {pending.length} {pending.length === 1 ? "alerta activa" : "alertas activas"}
+          <span className={hasPending ? "alerts-banner-icon is-warning" : "alerts-banner-icon is-ok"} aria-hidden="true">
+            {hasPending ? "⚠" : <CheckIcon />}
           </span>
-          <h2 id="course-alerts-heading">Atención y Seguimiento</h2>
+          <div className="alerts-banner-text">
+            <h2 id="course-alerts-heading">
+              {hasPending
+                ? `${pending.length} ${pending.length === 1 ? "alerta de atención" : "alertas de atención"}`
+                : "Sin alertas de atención"}
+            </h2>
+            <p className="alerts-banner-sub">{summaryText}</p>
+          </div>
         </div>
 
         <div className="alerts-header-actions">
-          {criticalCount > 0 && activeTab === "pending" && (
-            <span className="alerts-critical-pill">
-              {criticalCount} {criticalCount === 1 ? "caso crítico" : "casos críticos"}
-            </span>
+          {isPanelOpen && (
+            <button
+              type="button"
+              className="btn-settings-toggle"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!showSettings) {
+                  setConsecutiveLimit(settings.consecutiveLimit ?? 3);
+                  setAttendanceThreshold(settings.attendanceThreshold ?? 75);
+                  setGradeThreshold(settings.gradeThreshold ?? 6.0);
+                }
+                setShowSettings((prev) => !prev);
+              }}
+              aria-expanded={showSettings}
+              title="Configurar umbrales de alerta"
+            >
+              <SettingsIcon /> <span className="hide-mobile-text">Umbrales</span>
+            </button>
           )}
-          <button
-            type="button"
-            className="btn-settings-toggle"
-            onClick={() => {
-              if (!showSettings) {
-                setConsecutiveLimit(settings.consecutiveLimit ?? 3);
-                setAttendanceThreshold(settings.attendanceThreshold ?? 75);
-                setGradeThreshold(settings.gradeThreshold ?? 6.0);
-              }
-              setShowSettings(!showSettings);
-            }}
-            aria-expanded={showSettings}
-            title="Configurar umbrales de alerta"
-          >
-            <SettingsIcon /> Umbrales
-          </button>
+          <span className="alerts-ver-pill" aria-hidden="true">
+            {isPanelOpen ? "Ocultar ↑" : "Ver ↓"}
+          </span>
         </div>
       </header>
 
-      {/* Panel de configuración de umbrales (#361 configurable) */}
-      {showSettings && (
+      {isPanelOpen && (
+        <div className="course-alerts-body">
+          {/* Panel de configuración de umbrales (#361 configurable) */}
+          {showSettings && (
         <form className="alerts-settings-panel" onSubmit={handleSaveSettings}>
           <div className="alerts-settings-title">
             <strong>Configuración de Umbrales de Alerta</strong>
@@ -310,6 +346,8 @@ export function CourseAlertsSection({
                 currentList.length - 4 === 1 ? "alerta más" : "alertas más"
               }...`}
         </button>
+      )}
+        </div>
       )}
     </section>
   );

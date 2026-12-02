@@ -1,3 +1,5 @@
+import { getStudentsByCourse } from "@/modules/alumnos/services/studentService";
+
 const API_URL = 'http://localhost:3000';
 
 function getAuthHeaders() {
@@ -57,4 +59,20 @@ export async function deleteSchool(id){
     });
     if (!response.ok) throw new Error('Error al desvincular la escuela');
     return await response.json();
+}
+
+export async function getSchoolStudentCount(courses = []) {
+    if (!Array.isArray(courses) || courses.length === 0) return 0;
+    const studentLists = await Promise.all(
+        courses.map((course) => getStudentsByCourse(course.id).catch(() => []))
+    );
+    const uniqueStudentIds = new Set();
+    studentLists.forEach((students) => {
+        if (Array.isArray(students)) {
+            students.forEach((student) => {
+                if (student?.id) uniqueStudentIds.add(student.id);
+            });
+        }
+    });
+    return uniqueStudentIds.size;
 }

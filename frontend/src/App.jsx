@@ -46,6 +46,7 @@ import {
   StudentIntegralReport
 } from "@/modules/reportes";
 import AppNavbar from "@/shared/components/AppNavbar";
+import { CourseSchedule } from "@/modules/horarios";
 
 
 function App() {
@@ -145,6 +146,12 @@ function App() {
         <Route path="/escuelas/:id/cursos/:courseId" element={
           <ProtectedRoute>
             <CourseDetail />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/escuelas/:id/cursos/:courseId/horario" element={
+          <ProtectedRoute>
+            <CourseSchedule />
           </ProtectedRoute>
         } />
 

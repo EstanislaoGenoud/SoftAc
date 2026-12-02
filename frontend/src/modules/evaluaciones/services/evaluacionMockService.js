@@ -210,3 +210,13 @@ export async function saveCalificacionesMock(evaluationId, grades, modelo = "cua
   localStorage.setItem(GRADES_STORAGE_KEY, JSON.stringify(storedGrades));
   return { saved, failed };
 }
+
+export async function deleteEvaluacionMock(evaluationId) {
+  const targetId = String(evaluationId);
+  const evaluations = readEvaluations().filter((item) => String(item.id) !== targetId);
+  writeEvaluations(evaluations);
+
+  const storedGrades = readGrades().filter((item) => String(item.evaluacionId) !== targetId);
+  localStorage.setItem(GRADES_STORAGE_KEY, JSON.stringify(storedGrades));
+  return { deleted: true, id: evaluationId };
+}

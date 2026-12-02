@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { CalendarIcon, CheckIcon, StudentIcon } from "@/shared/components/Icon";
+import { CalendarIcon, CheckIcon, StudentIcon, TrashIcon } from "@/shared/components/Icon";
 import { formatFecha, isTareaVencida } from "../services/tareaService";
 import "../styles/Tasks.css";
 
-export function TaskCard({ tarea, entregasSummary }) {
+export function TaskCard({ tarea, entregasSummary, onDeleteTarea }) {
   const { id, courseId } = useParams();
   const navigate = useNavigate();
   const vencida = isTareaVencida(tarea.fechaEntrega);
@@ -58,14 +58,29 @@ export function TaskCard({ tarea, entregasSummary }) {
         <span className="task-card-date">
           <CalendarIcon /> Fecha de entrega: <strong>{formatFecha(tarea.fechaEntrega)}</strong>
         </span>
-        <button
-          type="button"
-          className="task-btn-deliveries"
-          onClick={handleNavigateDeliveries}
-          aria-label={`Gestionar entregas para ${tarea.titulo}`}
-        >
-          <StudentIcon /> Gestionar entregas &rarr;
-        </button>
+        <div className="task-card-actions">
+          <button
+            type="button"
+            className="task-btn-deliveries"
+            onClick={handleNavigateDeliveries}
+            aria-label={`Gestionar entregas para ${tarea.titulo}`}
+          >
+            <StudentIcon /> Gestionar entregas &rarr;
+          </button>
+          {onDeleteTarea && (
+            <button
+              type="button"
+              className="task-btn-delete"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteTarea(tarea);
+              }}
+              aria-label={`Eliminar tarea ${tarea.titulo}`}
+            >
+              <TrashIcon /> Eliminar
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

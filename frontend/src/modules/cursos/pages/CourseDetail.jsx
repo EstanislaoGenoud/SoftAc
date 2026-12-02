@@ -29,7 +29,8 @@ import {
   PlusIcon,
   TaskIcon,
   CrossIcon,
-  ChartBarIcon
+  ChartBarIcon,
+  CalendarIcon
 } from "@/shared/components/Icon";
 import "../styles/CourseDetail.css";
 
@@ -64,6 +65,14 @@ function CourseDetail() {
   const [alerts, setAlerts] = useState([]);
   const [alertSettings, setAlertSettings] = useState(() => getCourseAlertSettings(courseId));
   const [alertRefreshTrigger, setAlertRefreshTrigger] = useState(0);
+
+  // Secciones colapsables en móvil (Opción 1 Mobile-First)
+  const [isUnsubmittedOpen, setIsUnsubmittedOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
+  const [isStudentsPreviewOpen, setIsStudentsPreviewOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
 
   useEffect(() => {
     let active = true;
@@ -285,18 +294,25 @@ function CourseDetail() {
   return (
     <main className="course-detail-page">
       <section className="course-detail-card">
-        {/* Encabezado del Curso */}
+        {/* Encabezado Compacto del Curso */}
         <header className="course-detail-header">
-          <span className="course-detail-kicker">
-            Panel Ejecutivo · {course.escuela ? course.escuela.nombre : "Escuela"}
-          </span>
-          <h1>{course.nombre || course.name}</h1>
-          <p style={{ color: "var(--text)", fontSize: "0.95rem", margin: "4px 0 0" }}>
+          <div className="course-detail-header-row">
+            <div>
+              <span className="course-detail-kicker">
+                {course.escuela ? course.escuela.nombre : "Escuela"}
+              </span>
+              <h1>{course.nombre || course.name}</h1>
+            </div>
+            <span className="course-detail-student-pill">
+              <StudentIcon /> {studentCount} {studentCount === 1 ? "alumno" : "alumnos"}
+            </span>
+          </div>
+          <p className="course-detail-subtitle">
             Resumen visual y métricas integrales de desempeño
           </p>
         </header>
 
-        {/* 1. SECCIÓN DE ALERTAS (#337 HU-31, #361 HU-33, #372 HU-34) - Prioridad visual en pantallas chicas */}
+        {/* 1. BANNER COMPACTO DE ALERTAS (#337 HU-31, #361 HU-33, #372 HU-34) */}
         <CourseAlertsSection
           alerts={alerts}
           settings={alertSettings}
@@ -309,39 +325,19 @@ function CourseDetail() {
           }}
         />
 
-        {/* 2. TARJETAS DE MÉTRICAS DEL CURSO (#337 HU-31) */}
-        <CourseMetricsGrid
-          attendancePercentage={attendancePercentage}
-          academicAverage={academicAverage}
-          studentCount={studentCount}
-          unsubmittedCount={unsubmittedTasks.length}
-          ultimaClase={ultimaClase}
-        />
-
-        {/* 3. OPCIONES DE GESTIÓN RÁPIDA */}
-        <section className="course-detail-management" aria-label="Módulos de gestión">
-          <h2>Gestión académica</h2>
+        {/* 2. ACCESOS RÁPIDOS DE GESTIÓN (Grilla 2x2) */}
+        <section className="course-detail-management" aria-label="Acciones rápidas">
+          <h2>Acciones rápidas</h2>
           <div className="course-management-options">
             <button
               type="button"
-              className="course-management-option"
-              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/alumnos`)}
-            >
-              <span>
-                <StudentIcon /> Alumnos
-              </span>
-              <small>Listado y ficha integral de alumnos</small>
-            </button>
-
-            <button
-              type="button"
-              className="course-management-option"
+              className="course-management-option course-management-option-primary"
               onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/asistencia`)}
             >
               <span>
                 <CheckIcon /> Asistencia
               </span>
-              <small>Pasar y consultar asistencia</small>
+              <small>Tomar lista &rarr;</small>
             </button>
 
             <button
@@ -350,89 +346,132 @@ function CourseDetail() {
               onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/evaluaciones`)}
             >
               <span>
-                <CourseIcon /> Evaluaciones y Notas
+                <CourseIcon /> Notas &amp; Eval
               </span>
-              <small>Cargar exámenes y promedios</small>
+              <small>Calificaciones &rarr;</small>
             </button>
 
             <button
               type="button"
               className="course-management-option"
+              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/alumnos`)}
+            >
+              <span>
+                <StudentIcon /> Alumnos
+              </span>
+              <small>Fichas ({studentCount}) &rarr;</small>
+            </button>
+
+            <button
+              type="button"
+              className={`course-management-option ${
+                unsubmittedTasks.length > 0 ? "course-management-option-warning" : ""
+              }`}
               onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/tareas`)}
             >
               <span>
-                <TaskIcon /> Tareas y Trabajos
+                <TaskIcon /> Tareas
               </span>
-              <small>
+              <small className={unsubmittedTasks.length > 0 ? "text-warning-hint" : ""}>
                 {unsubmittedTasks.length > 0
-                  ? `${unsubmittedTasks.length} adeudados`
-                  : "Crear tareas y entregas"}
+                  ? `${unsubmittedTasks.length} adeudadas →`
+                  : "Crear y revisar →"}
               </small>
             </button>
 
             <button
               type="button"
               className="course-management-option"
+              onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/horario`)}
+            >
+              <span>
+                <CalendarIcon /> Horario
+              </span>
+              <small>Días y cursada &rarr;</small>
+            </button>
+
+            <button
+              type="button"
+              className="course-management-option course-management-option-wide"
               onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/reportes`)}
             >
               <span>
                 <ChartBarIcon /> Reportes y Auditoría
               </span>
-              <small>Planillas de asistencia, notas e informe integral</small>
+              <small>Planillas e informe integral</small>
             </button>
           </div>
         </section>
 
-        {/* 4. TRABAJOS NO ENTREGADOS (#329 HU-30) - Integrado en el Dashboard */}
+        {/* 3. TARJETAS DE MÉTRICAS DEL CURSO (#337 HU-31) */}
+        <CourseMetricsGrid
+          attendancePercentage={attendancePercentage}
+          academicAverage={academicAverage}
+          studentCount={studentCount}
+          unsubmittedCount={unsubmittedTasks.length}
+          ultimaClase={ultimaClase}
+        />
+
+        {/* 4. TRABAJOS NO ENTREGADOS (#329 HU-30) - Colapsable en móvil */}
         {unsubmittedTasks.length > 0 && (
           <section
-            style={{ marginTop: "28px" }}
+            className="course-collapsible-section course-pending-tasks-section"
             aria-labelledby="unsubmitted-dashboard-heading"
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "12px"
-              }}
-            >
-              <h2 id="unsubmitted-dashboard-heading" style={{ margin: 0 }}>
-                <CrossIcon /> Trabajos adeudados ({unsubmittedTasks.length})
-              </h2>
+            <div className="course-collapsible-header">
+              <button
+                type="button"
+                className="course-collapsible-toggle"
+                onClick={() => setIsUnsubmittedOpen((prev) => !prev)}
+                aria-expanded={isUnsubmittedOpen}
+              >
+                <h2 id="unsubmitted-dashboard-heading">
+                  <CrossIcon /> Trabajos adeudados ({unsubmittedTasks.length})
+                </h2>
+                <span className="collapsible-chevron">{isUnsubmittedOpen ? "▴" : "Ver ▾"}</span>
+              </button>
               <button
                 type="button"
                 className="last-class-link-action"
                 onClick={() => navigate(`/escuelas/${id}/cursos/${courseId}/tareas`)}
               >
-                Ver todas las tareas &rarr;
+                Ver todas &rarr;
               </button>
             </div>
-            <UnsubmittedTasksList
-              trabajosNoEntregados={unsubmittedTasks}
-              onMarkDelivered={handleMarkDeliveredFromDashboard}
-              compact={true}
-            />
+            {isUnsubmittedOpen && (
+              <UnsubmittedTasksList
+                trabajosNoEntregados={unsubmittedTasks}
+                onMarkDelivered={handleMarkDeliveredFromDashboard}
+                compact={true}
+              />
+            )}
           </section>
         )}
 
-        {/* 5. VISTA PREVIA DE ALUMNOS INSCRIPTOS */}
+        {/* 5. VISTA PREVIA DE ALUMNOS INSCRIPTOS - Colapsable en móvil */}
         <section
           className="course-students-section"
           aria-labelledby="course-students-heading"
-          style={{ marginTop: "28px" }}
         >
           <div className="course-students-header">
-            <h2 id="course-students-heading">
-              <StudentIcon /> Alumnos ({studentCount})
-            </h2>
+            <button
+              type="button"
+              className="course-collapsible-toggle"
+              onClick={() => setIsStudentsPreviewOpen((prev) => !prev)}
+              aria-expanded={isStudentsPreviewOpen}
+            >
+              <h2 id="course-students-heading">
+                <StudentIcon /> Alumnos ({studentCount})
+              </h2>
+              <span className="collapsible-chevron">{isStudentsPreviewOpen ? "▴" : "Ver ▾"}</span>
+            </button>
             <div className="course-students-actions">
               <button
                 type="button"
                 className="btn-enroll-inline"
                 onClick={() => setIsEnrollModalOpen(true)}
               >
-                <PlusIcon /> Inscribir alumno
+                <PlusIcon /> Inscribir
               </button>
               {students.length > 0 && (
                 <button
@@ -446,58 +485,62 @@ function CourseDetail() {
             </div>
           </div>
 
-          {loadingStudents ? (
-            <p className="last-class-hint">Cargando alumnos del curso...</p>
-          ) : students.length === 0 ? (
-            <div className="last-class-empty-box">
-              <p>No hay alumnos inscriptos en este curso todavía.</p>
-              <button
-                type="button"
-                className="btn-create-first-class"
-                onClick={() => setIsEnrollModalOpen(true)}
-              >
-                <PlusIcon /> Inscribir primer alumno
-              </button>
-            </div>
-          ) : (
-            <div className="course-students-preview-list">
-              {students.slice(0, 5).map((student) => {
-                const fullName =
-                  `${student.nombre || ""} ${student.apellido || ""}`.trim() ||
-                  student.name ||
-                  "Alumno";
-                const dni = student.identificacion || student.dni || "Sin DNI";
-                return (
-                  <div
-                    key={student.id}
-                    className="course-student-preview-item"
-                    onClick={() =>
-                      navigate(
-                        `/escuelas/${id}/cursos/${courseId}/alumnos/${student.id}`
-                      )
-                    }
+          {isStudentsPreviewOpen && (
+            <>
+              {loadingStudents ? (
+                <p className="last-class-hint">Cargando alumnos del curso...</p>
+              ) : students.length === 0 ? (
+                <div className="last-class-empty-box">
+                  <p>No hay alumnos inscriptos en este curso todavía.</p>
+                  <button
+                    type="button"
+                    className="btn-create-first-class"
+                    onClick={() => setIsEnrollModalOpen(true)}
                   >
-                    <div>
-                      <h4>{fullName}</h4>
-                      <p>DNI: {dni} · Estado: {student.estado || "REGULAR"}</p>
-                    </div>
-                    <span className="course-student-arrow">&rarr;</span>
-                  </div>
-                );
-              })}
-              {students.length > 5 && (
-                <button
-                  type="button"
-                  className="last-class-link-action"
-                  style={{ alignSelf: "flex-start", marginTop: "6px" }}
-                  onClick={() =>
-                    navigate(`/escuelas/${id}/cursos/${courseId}/alumnos`)
-                  }
-                >
-                  Ver los {students.length - 5} alumnos restantes &rarr;
-                </button>
+                    <PlusIcon /> Inscribir primer alumno
+                  </button>
+                </div>
+              ) : (
+                <div className="course-students-preview-list">
+                  {students.slice(0, 5).map((student) => {
+                    const fullName =
+                      `${student.nombre || ""} ${student.apellido || ""}`.trim() ||
+                      student.name ||
+                      "Alumno";
+                    const dni = student.identificacion || student.dni || "Sin DNI";
+                    return (
+                      <div
+                        key={student.id}
+                        className="course-student-preview-item"
+                        onClick={() =>
+                          navigate(
+                            `/escuelas/${id}/cursos/${courseId}/alumnos/${student.id}`
+                          )
+                        }
+                      >
+                        <div>
+                          <h4>{fullName}</h4>
+                          <p>DNI: {dni} · Estado: {student.estado || "REGULAR"}</p>
+                        </div>
+                        <span className="course-student-arrow">&rarr;</span>
+                      </div>
+                    );
+                  })}
+                  {students.length > 5 && (
+                    <button
+                      type="button"
+                      className="last-class-link-action"
+                      style={{ alignSelf: "flex-start", marginTop: "6px" }}
+                      onClick={() =>
+                        navigate(`/escuelas/${id}/cursos/${courseId}/alumnos`)
+                      }
+                    >
+                      Ver los {students.length - 5} alumnos restantes &rarr;
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
+            </>
           )}
         </section>
       </section>

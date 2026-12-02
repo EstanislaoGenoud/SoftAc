@@ -25,6 +25,7 @@
 }
 
 .app-navbar-back,
+.app-navbar-home,
 .account-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -43,6 +44,7 @@
 }
 
 .app-navbar-back:hover:not(:disabled),
+.app-navbar-home:hover,
 .account-menu-trigger:hover,
 .account-menu-item:hover {
   border-color: var(--accent-border);
@@ -55,6 +57,7 @@
 }
 
 .app-navbar-back svg,
+.app-navbar-home svg,
 .account-menu-trigger svg {
   width: 20px;
   height: 20px;
@@ -104,7 +107,170 @@
   color: var(--text-h);
   font: inherit;
   text-align: left;
+  text-decoration: none;
+  box-sizing: border-box;
   cursor: pointer;
+}
+
+.teacher-profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.teacher-profile-modal {
+  width: min(100%, 480px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.teacher-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.teacher-profile-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--text-h);
+}
+
+.teacher-profile-close {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-h);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.teacher-profile-form {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.teacher-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 520px) {
+  .teacher-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.teacher-profile-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.teacher-profile-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 400;
+}
+
+.teacher-profile-view {
+  margin-top: 16px;
+}
+
+.teacher-profile-saved {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.teacher-profile-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.teacher-profile-list div {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.teacher-profile-list dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.teacher-profile-list dd {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.teacher-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.teacher-btn-primary,
+.teacher-btn-secondary {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.teacher-btn-primary {
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.teacher-btn-secondary {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-h);
 }
 
 .account-menu-item svg {
@@ -127,5 +293,9 @@
   .app-navbar-back {
     gap: 5px;
     padding: 7px 9px;
+  }
+
+  .app-navbar-home-label {
+    display: none;
   }
 }

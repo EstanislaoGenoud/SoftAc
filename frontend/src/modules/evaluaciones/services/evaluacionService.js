@@ -20,6 +20,7 @@ import {
   RECOVERY_MODES,
   calculateStudentAverage,
   createEvaluacionMock,
+  deleteEvaluacionMock,
   getCalificacionesByEvaluacion as getCalificacionesMock,
   getEvaluacionesByCurso as getEvaluacionesMock,
   getGradingConfigMock,
@@ -156,6 +157,14 @@ export async function createEvaluacion(data) {
     () => createEvaluacionMock({ ...data, ponderacion })
   );
   return normalizeEvaluacion(created);
+}
+
+export async function deleteEvaluacion(evaluationId) {
+  return withFallback(
+    evaluationId,
+    () => request(`/evaluaciones/${evaluationId}`, { method: "DELETE" }),
+    () => deleteEvaluacionMock(evaluationId)
+  );
 }
 
 export async function getCalificacionesByEvaluacion(evaluationId) {

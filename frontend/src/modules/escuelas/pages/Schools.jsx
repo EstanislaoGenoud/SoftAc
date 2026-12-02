@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SchoolCard from "../components/SchoolCard";
-import { getSchools, deleteSchool } from "../services/schoolService";
+import { getSchools, getSchoolById, getSchoolStudentCount, deleteSchool } from "../services/schoolService";
 import { logout } from "@/modules/auth";
 import { SchoolIcon, PlusIcon } from "@/shared/components/Icon";
 import "../styles/Schools.css";
@@ -17,7 +17,19 @@ function Schools() {
         setLoadError("");
         try {
             const schoolsFromService = await getSchools();
-            setSchoolList(schoolsFromService);
+            const enrichedSchools = await Promise.all(
+                schoolsFromService.map(async (school) => {
+                    try {
+                        const detail = await getSchoolById(school.id);
+                        const courses = Array.isArray(detail.cursos) ? detail.cursos : [];
+                        const studentsCount = await getSchoolStudentCount(courses);
+                        return { ...school, cursos: courses, students: studentsCount };
+                    } catch {
+                        return school;
+                    }
+                })
+            );
+            setSchoolList(enrichedSchools);
         } catch (error) {
             console.error("Error cargando escuelas:", error);
             setLoadError(error.message);

@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { getSchoolById } from "@/modules/escuelas";
-import { getCoursesBySchool, getCourseById } from "../services/courseService";
+import {
+  getCoursesBySchool,
+  getCourseById,
+  getSavedCourseMateria,
+  saveCourseMateria,
+} from "../services/courseService";
+import { getStudentsByCourse, getStudentHistory } from "@/modules/alumnos";
+import { getUltimaClase } from "@/modules/asistencias";
 import CourseCard from "../components/CourseCard";
 import { CourseIcon, PlusIcon } from "@/shared/components/Icon";
 import "@/modules/escuelas/styles/Schools.css";
@@ -31,12 +38,38 @@ function Courses() {
         ]);
         setSchool(schoolData);
 
-        // El listado no trae cantidad_alumnos: lo completamos con el detalle de cada curso.
+        // El listado no trae cantidad_alumnos ni materia: los completamos desde detalle, clases, historial o caché local.
         const enriched = await Promise.all(
           coursesData.map(async (course) => {
             try {
               const detail = await getCourseById(course.id);
-              return { ...course, cantidad_alumnos: detail.cantidad_alumnos };
+              let materia = course.materia || getSavedCourseMateria(course.id);
+
+              if (!materia) {
+                const ultimaClase = await getUltimaClase(course.id).catch(() => null);
+                materia = ultimaClase?.cursoMateria?.materia?.nombre || null;
+              }
+
+              if (!materia && detail.cantidad_alumnos > 0) {
+                const students = await getStudentsByCourse(course.id).catch(() => []);
+                if (students.length > 0) {
+                  const history = await getStudentHistory(students[0].id).catch(() => []);
+                  const match = history.find(
+                    (item) => item.curso === (course.nombre || course.name)
+                  );
+                  materia = match?.materia || null;
+                }
+              }
+
+              if (materia) {
+                saveCourseMateria(course.id, materia);
+              }
+
+              return {
+                ...course,
+                cantidad_alumnos: detail.cantidad_alumnos,
+                materia: materia || course.materia,
+              };
             } catch {
               return course;
             }
