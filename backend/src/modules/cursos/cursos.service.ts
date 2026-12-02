@@ -29,9 +29,34 @@ export class CursosService {
 
   // HU-04: Listar cursos
   async findByEscuela(escuelaId: string) {
-    return this.cursoRepo.find({ 
+    const cursos = await this.cursoRepo.find({ 
       where: { escuela_id: escuelaId },
       relations: ['escuela'] // Trae los datos de la escuela asociada
+    });
+
+    if (cursos.length === 0) return [];
+
+    const cursoIds = cursos.map((c) => c.id);
+    const cursoMaterias = await this.cursoMateriaRepo
+      .createQueryBuilder('cm')
+      .leftJoinAndSelect('cm.materia', 'materia')
+      .where('cm.curso_id IN (:...cursoIds)', { cursoIds })
+      .getMany();
+
+    const cmByCurso = new Map<string, CursoMateria>();
+    for (const cm of cursoMaterias) {
+      if (!cmByCurso.has(cm.curso_id)) {
+        cmByCurso.set(cm.curso_id, cm);
+      }
+    }
+
+    return cursos.map((curso) => {
+      const cm = cmByCurso.get(curso.id);
+      return {
+        ...curso,
+        curso_materia_id: cm?.id ?? null,
+        materia: cm?.materia?.nombre ?? null,
+      };
     });
   }
 
@@ -47,7 +72,10 @@ export class CursosService {
     }
 
     // HU-06 #101 / HU-45 #113: Obtener cantidad de alumnos a traves de Inscripcion
-    const cursoMaterias = await this.cursoMateriaRepo.find({ where: { curso_id: curso.id } });
+    const cursoMaterias = await this.cursoMateriaRepo.find({
+      where: { curso_id: curso.id },
+      relations: ['materia'],
+    });
     const cursoMateriaIds = cursoMaterias.map(cm => cm.id);
     
     let cantidadAlumnos = 0;
@@ -58,7 +86,19 @@ export class CursosService {
         .getCount();
     }
 
-    return { ...curso, cantidad_alumnos: cantidadAlumnos };
+    const primeraCursoMateria = cursoMaterias[0] ?? null;
+
+    return {
+      ...curso,
+      cantidad_alumnos: cantidadAlumnos,
+      curso_materia_id: primeraCursoMateria?.id ?? null,
+      materia: primeraCursoMateria?.materia?.nombre ?? null,
+      cursoMaterias: cursoMaterias.map((cm) => ({
+        id: cm.id,
+        materia_id: cm.materia_id,
+        materia: cm.materia ? { id: cm.materia.id, nombre: cm.materia.nombre } : null,
+      })),
+    };
   }
 
   // HU-05: Crear un curso y asociarle una materia

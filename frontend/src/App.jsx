@@ -35,6 +35,19 @@ import {
   Evaluations
 } from "@/modules/evaluaciones";
 
+import {
+  Tasks,
+  TaskDeliveries
+} from "@/modules/tareas";
+import {
+  ReportsHub,
+  AttendanceReport,
+  GradesReport,
+  StudentIntegralReport
+} from "@/modules/reportes";
+import AppNavbar from "@/shared/components/AppNavbar";
+import { CourseSchedule } from "@/modules/horarios";
+
 
 function App() {
 
@@ -77,9 +90,19 @@ function App() {
 
         <Route path="/login" element={<Login />} />
 
-        <Route path="/recuperar-contrasena" element={<ForgotPassword />} />
+        <Route path="/recuperar-contrasena" element={
+          <>
+            <AppNavbar showAccountMenu={false} />
+            <ForgotPassword />
+          </>
+        } />
 
-        <Route path="/restablecer-contrasena" element={<ResetPassword />} />
+        <Route path="/restablecer-contrasena" element={
+          <>
+            <AppNavbar showAccountMenu={false} />
+            <ResetPassword />
+          </>
+        } />
 
 
         {/* RUTAS PROTEGIDAS */}
@@ -126,6 +149,12 @@ function App() {
           </ProtectedRoute>
         } />
 
+        <Route path="/escuelas/:id/cursos/:courseId/horario" element={
+          <ProtectedRoute>
+            <CourseSchedule />
+          </ProtectedRoute>
+        } />
+
         <Route path="/escuelas/:id/cursos/:courseId/alumnos" element={
           <ProtectedRoute>
             <Students />
@@ -147,6 +176,49 @@ function App() {
         <Route path="/escuelas/:id/cursos/:courseId/evaluaciones" element={
           <ProtectedRoute>
             <Evaluations />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/escuelas/:id/cursos/:courseId/tareas" element={
+          <ProtectedRoute>
+            <Tasks />
+          </ProtectedRoute>
+        } />
+
+              <Route path="/escuelas/:id/cursos/:courseId/tareas/:taskId" element={
+          <ProtectedRoute>
+            <TaskDeliveries />
+          </ProtectedRoute>
+        } />
+
+              {/* REPORTES ACADÉMICOS (#380, #388, #396 HU-35, HU-36, HU-37) */}
+        <Route path="/escuelas/:id/cursos/:courseId/reportes" element={
+          <ProtectedRoute>
+            <ReportsHub />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/escuelas/:id/cursos/:courseId/reportes/asistencia" element={
+          <ProtectedRoute>
+            <AttendanceReport />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/escuelas/:id/cursos/:courseId/reportes/calificaciones" element={
+          <ProtectedRoute>
+            <GradesReport />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/escuelas/:id/cursos/:courseId/reportes/alumno" element={
+          <ProtectedRoute>
+            <StudentIntegralReport />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/escuelas/:id/cursos/:courseId/reportes/alumno/:studentId" element={
+          <ProtectedRoute>
+            <StudentIntegralReport />
           </ProtectedRoute>
         } />
 

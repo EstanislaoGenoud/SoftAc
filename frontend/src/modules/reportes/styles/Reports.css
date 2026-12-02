@@ -1,0 +1,393 @@
+/* Estilos para Módulo de Reportes Académicos (#380, #388, #396, #408) */
+
+.reports-page {
+  min-height: 100vh;
+  width: 100%;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 16px 12px 48px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.reports-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+  padding: 18px 14px;
+  box-sizing: border-box;
+}
+
+.reports-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+@media (min-width: 640px) {
+  .reports-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+}
+
+.reports-header-info h1 {
+  margin: 4px 0 6px;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.reports-subtitle {
+  color: var(--text);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.reports-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-report-action {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 160ms ease;
+}
+
+.btn-report-action:hover {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-report-primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn-report-primary:hover {
+  background: var(--accent-hover);
+  color: #fff;
+}
+
+/* Grilla de Métricas del Reporte */
+.reports-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+@media (min-width: 640px) {
+  .reports-summary-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.report-summary-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+}
+
+.report-summary-box .summary-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text-h);
+  display: block;
+}
+
+.report-summary-box .summary-label {
+  font-size: 0.76rem;
+  color: var(--text);
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.report-summary-box.box-danger .summary-num {
+  color: var(--danger);
+}
+
+.report-summary-box.box-accent .summary-num {
+  color: var(--accent);
+}
+
+/* Barra de Filtros */
+.reports-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 600px) {
+  .reports-filter-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+.report-search-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.report-select-filter {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+/* Tabla de Datos del Reporte */
+.report-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.report-table th,
+.report-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-table th {
+  background: var(--bg);
+  font-weight: 700;
+  color: var(--text-h);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.report-table tr:hover {
+  background: var(--accent-light);
+}
+
+.report-table .num-col {
+  text-align: center;
+}
+
+.badge-risk {
+  background: rgba(200, 76, 85, 0.15);
+  color: var(--danger);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  text-transform: uppercase;
+}
+
+.badge-regular {
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  text-transform: uppercase;
+}
+
+/* Hub de Reportes */
+.reports-hub-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+@media (min-width: 600px) {
+  .reports-hub-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.report-hub-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 160ms ease;
+  box-shadow: var(--shadow-soft);
+  text-decoration: none;
+  color: inherit;
+}
+
+.report-hub-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  background: var(--accent-light);
+}
+
+.hub-card-icon {
+  font-size: 1.8rem;
+  margin-bottom: 10px;
+  color: var(--accent);
+}
+
+.hub-card-title {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.hub-card-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.hub-card-link {
+  margin-top: 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Ficha del Reporte Integral del Alumno (#396) */
+.integral-report-sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.integral-section {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.integral-section h3 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  color: var(--text-h);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.integral-data-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .integral-data-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.integral-field {
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.integral-field .field-label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.integral-field .field-val {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+/* Reglas de Impresión Nativa (PDF) */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11pt;
+  }
+
+  .reports-actions-bar,
+  .reports-filter-bar,
+  nav,
+  header.app-navbar {
+    display: none !important;
+  }
+
+  .reports-page {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .reports-card,
+  .integral-report-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .report-table th,
+  .report-table td {
+    padding: 6px 8px !important;
+    border: 1px solid #ddd !important;
+  }
+
+  .report-table th {
+    background-color: #f2f2f2 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

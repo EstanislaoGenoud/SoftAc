@@ -137,9 +137,13 @@ export function saveRecoveryConfigMock(courseId, config) {
   return config;
 }
 
-function gradeToNumeric(value, modelo) {
+function gradeToNumeric(value) {
   if (value === "" || value === null || value === undefined) return null;
-  return modelo === "cualitativo" ? qualitativeToNumeric(value) : Number(value);
+  if (typeof value === "string" && QUALITATIVE_VALUES[value] !== undefined) {
+    return QUALITATIVE_VALUES[value];
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
 }
 
 export function calculateStudentAverage(studentId, evaluations, gradesByEvaluation, recoveryMode, modelo) {
@@ -149,7 +153,10 @@ export function calculateStudentAverage(studentId, evaluations, gradesByEvaluati
 
   originals.forEach((original) => {
     const originalGrade = gradeToNumeric(gradesByEvaluation[original.id]?.[studentId], modelo);
-    const recoveries = evaluations.filter((evaluation) => evaluation.evaluacionOriginalId === original.id);
+    // Ordenar recuperatorios asociados por fecha descendente y tomar el más reciente con nota válida
+    const recoveries = evaluations
+      .filter((evaluation) => evaluation.evaluacionOriginalId === original.id)
+      .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
     const recoveryGrades = recoveries
       .map((recovery) => gradeToNumeric(gradesByEvaluation[recovery.id]?.[studentId], modelo))
       .filter((grade) => grade !== null && Number.isFinite(grade));
@@ -163,6 +170,7 @@ export function calculateStudentAverage(studentId, evaluations, gradesByEvaluati
         : Math.max(originalGrade, recoveryGrades[0]);
     }
 
+    // Evaluaciones sin ponderación (0%) se ignoran en el promedio
     const weight = Number(original.ponderacion || 0);
     if (effectiveGrade !== null && Number.isFinite(effectiveGrade) && weight > 0) {
       weightedTotal += effectiveGrade * weight;
@@ -209,4 +217,14 @@ export async function saveCalificacionesMock(evaluationId, grades, modelo = "cua
 
   localStorage.setItem(GRADES_STORAGE_KEY, JSON.stringify(storedGrades));
   return { saved, failed };
+}
+
+export async function deleteEvaluacionMock(evaluationId) {
+  const targetId = String(evaluationId);
+  const evaluations = readEvaluations().filter((item) => String(item.id) !== targetId);
+  writeEvaluations(evaluations);
+
+  const storedGrades = readGrades().filter((item) => String(item.evaluacionId) !== targetId);
+  localStorage.setItem(GRADES_STORAGE_KEY, JSON.stringify(storedGrades));
+  return { deleted: true, id: evaluationId };
 }

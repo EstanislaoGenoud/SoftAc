@@ -135,6 +135,21 @@ export class AsistenciasService {
     const registrosUnicos = Array.from(registrosUnicosMap.values());
     const alumnoIds = registrosUnicos.map(r => r.alumnoId);
 
+    // Solo se puede tomar asistencia a alumnos inscriptos (REGULAR) en la materia de la clase.
+    // Sin esta validación, un id inexistente (p. ej. un alumno de prueba del frontend)
+    // llegaba a la base y rompía la clave foránea con un error 500.
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { curso_materia_id: clase.curso_materia_id, estado: 'REGULAR', alumno_id: In(alumnoIds) }
+    });
+    const inscriptos = new Set(inscripciones.map(i => i.alumno_id));
+    const noInscriptos = alumnoIds.filter(id => !inscriptos.has(id));
+    if (noInscriptos.length > 0) {
+      throw new BadRequestException(
+        `Hay ${noInscriptos.length} alumno(s) que no están inscriptos en este curso: ${noInscriptos.join(', ')}. ` +
+        'Recargá la lista de alumnos e intentá de nuevo.'
+      );
+    }
+
     // #167: Buscar registros ya existentes en la base de datos para esta clase y estos alumnos
     const asistenciasExistentes = await this.asistenciaRepo.find({
       where: {
@@ -300,7 +315,7 @@ export class AsistenciasService {
   // Cada AUSENTE_CON_CERTIFICADO suma 1.0 punto (justificada)
   // Cada AUSENTE suma 0.0 puntos
   // Porcentaje = (Puntos Obtenidos / Total Clases Dictadas) * 100
-  async calcularPorcentajeAlumno(alumnoId: string, cursoMateriaId?: string) {
+  async calcularPorcentajeAlumno(alumnoId: string, cursoMateriaId?: string | string[]) {
     const alumno = await this.alumnoRepo.findOne({ where: { id: alumnoId } });
     if (!alumno) {
       throw new NotFoundException(`Alumno con ID ${alumnoId} no encontrado`);
@@ -314,7 +329,10 @@ export class AsistenciasService {
     // Filtramos solo clases dictadas y (si aplica) del cursoMateria especificado
     const asistenciasValidas = asistencias.filter(a => {
       if (!a.clase || a.clase.estado === 'SUSPENDIDA') return false;
-      if (cursoMateriaId && a.clase.curso_materia_id !== cursoMateriaId) return false;
+      if (cursoMateriaId) {
+        const cursoMateriaIds = Array.isArray(cursoMateriaId) ? cursoMateriaId : [cursoMateriaId];
+        if (!cursoMateriaIds.includes(a.clase.curso_materia_id)) return false;
+      }
       return true;
     });
 
@@ -398,7 +416,7 @@ export class AsistenciasService {
     const resultados = [];
 
     for (const alumnoId of alumnoIds) {
-      const calculo = await this.calcularPorcentajeAlumno(alumnoId, cursoMateriaIds[0]);
+      const calculo = await this.calcularPorcentajeAlumno(alumnoId, cursoMateriaIds);
       resultados.push(calculo);
     }
 

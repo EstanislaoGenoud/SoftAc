@@ -81,5 +81,5 @@ export class Asistencia {
   // HU-13 (#185): Asociar alumno
   @ManyToOne(() => Alumno, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'alumno_id' })
-  alumno: Alumno;
+  alumno: Relation<Alumno>;
 }

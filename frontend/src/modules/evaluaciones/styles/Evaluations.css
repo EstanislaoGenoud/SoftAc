@@ -15,18 +15,6 @@
   box-shadow: var(--shadow-soft);
 }
 
-.evaluations-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-  font-weight: 700;
-}
-
 .evaluations-header {
   padding: 18px 0;
   border-bottom: 1px solid var(--border);
@@ -518,6 +506,35 @@
   font: inherit;
   font-weight: 700;
   text-align: center;
+}
+
+.evaluation-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.evaluation-delete-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid rgba(200, 76, 85, 0.35);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.evaluation-delete-button:hover {
+  background: rgba(200, 76, 85, 0.1);
+  border-color: var(--danger);
 }
 
 @media (min-width: 601px) {

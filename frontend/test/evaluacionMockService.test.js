@@ -100,3 +100,37 @@ test("convierte categorías cualitativas a valores numéricos y viceversa", () =
   assert.equal(numericToQualitative(5), "Regular");
   assert.equal(numericToQualitative(2), "Insuficiente");
 });
+
+test("ignora evaluaciones sin ponderación (0%) y calcula promedio parcial", () => {
+  const evaluations = [
+    evaluation("eval-40", 40),
+    evaluation("eval-0", 0)
+  ];
+  const grades = {
+    "eval-40": { "student-1": "8" },
+    "eval-0": { "student-1": "2" }
+  };
+
+  assert.deepEqual(
+    calculateStudentAverage("student-1", evaluations, grades, RECOVERY_MODES.MAYOR, "cuantitativo"),
+    { average: 8, validWeight: 40 }
+  );
+});
+
+test("con múltiples recuperatorios toma el más reciente con nota y soporta notas cualitativas mixtas", () => {
+  const evaluations = [
+    evaluation("orig", 100, { fecha: "2026-04-01" }),
+    evaluation("rec-1", 0, { tipo: "Recuperatorio", evaluacionOriginalId: "orig", fecha: "2026-04-10" }),
+    evaluation("rec-2", 0, { tipo: "Recuperatorio", evaluacionOriginalId: "orig", fecha: "2026-04-20" })
+  ];
+  const grades = {
+    orig: { "student-1": "Regular" }, // 6
+    "rec-1": { "student-1": "Bueno" }, // 8
+    "rec-2": { "student-1": "Muy bueno" } // 10 (más reciente)
+  };
+
+  assert.equal(
+    calculateStudentAverage("student-1", evaluations, grades, RECOVERY_MODES.MAYOR, "cuantitativo").average,
+    10
+  );
+});
