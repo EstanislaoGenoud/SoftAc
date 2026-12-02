@@ -65,8 +65,8 @@ function Evaluations() {
     result: calculateStudentAverage(student.id, evaluations, gradesByEvaluation, recoveryConfig.modo, gradingConfig.modelo)
   }));
   const validAverages = studentAverages.map((item) => item.result.average).filter((average) => average !== null);
-  const averageCalculationEnabled = weightingTotal === 100;
-  const courseAverage = averageCalculationEnabled && validAverages.length > 0
+  const isPartialAverage = weightingTotal < 100;
+  const courseAverage = validAverages.length > 0
     ? Math.round((validAverages.reduce((total, average) => total + average, 0) / validAverages.length) * 100) / 100
     : null;
 
@@ -374,7 +374,15 @@ function Evaluations() {
           <h2 id="evaluation-list-title">Evaluaciones del curso</h2>
           <div className={`weighting-summary ${weightingTotal === 100 ? "weighting-summary-complete" : ""}`} role="status">
             <strong>Total ponderado: {weightingTotal}%</strong>
-            <span>{weightingTotal < 100 ? "Configuración incompleta: el promedio quedará bloqueado." : weightingTotal > 100 ? "El total supera el máximo permitido." : "Configuración lista para calcular el promedio."}</span>
+            <span>
+              {weightingTotal === 0
+                ? "Las evaluaciones con 0% de ponderación no se incluyen en el promedio."
+                : weightingTotal < 100
+                ? `Promedio parcial sobre el ${weightingTotal}% configurado (falta ${Math.round((100 - weightingTotal) * 100) / 100}% para el definitivo).`
+                : weightingTotal > 100
+                ? "El total supera el máximo permitido."
+                : "Configuración completa (100%): promedio definitivo."}
+            </span>
           </div>
           <section className="recovery-config" aria-labelledby="recovery-config-title">
             <div>
@@ -390,17 +398,17 @@ function Evaluations() {
           <section className="average-section" aria-labelledby="average-title">
             <div className="average-section-header">
               <div>
-                <span className="evaluations-kicker">Promedio</span>
+                <span className="evaluations-kicker">{isPartialAverage ? "Promedio parcial" : "Promedio definitivo"}</span>
                 <h3 id="average-title">Promedio del curso</h3>
               </div>
-              <strong>{!averageCalculationEnabled ? "Bloqueado" : courseAverage === null ? "Sin datos" : courseAverage}</strong>
+              <strong>{courseAverage === null ? "Sin datos" : courseAverage}</strong>
             </div>
-            <p className="average-help">Solo se consideran evaluaciones con nota. Si falta la nota original, se usa la del recuperatorio asociado.</p>
+            <p className="average-help">Solo se consideran evaluaciones con ponderación mayor a 0% y nota cargada. Si falta la nota original, se usa la del recuperatorio asociado.</p>
             <div className="average-student-list">
               {studentAverages.map(({ student, result }) => (
                 <div className="average-student-row" key={student.id}>
                   <span>{student.name}</span>
-                  <strong>{!averageCalculationEnabled ? "Bloqueado por ponderación" : result.average === null ? "Sin notas válidas" : gradingConfig.modelo === "cualitativo" ? `${numericToQualitative(result.average)} (${result.average})` : result.average}</strong>
+                  <strong>{result.average === null ? "Sin notas válidas" : gradingConfig.modelo === "cualitativo" ? `${numericToQualitative(result.average)} (${result.average})` : result.average}</strong>
                 </div>
               ))}
             </div>

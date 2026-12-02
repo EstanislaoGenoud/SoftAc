@@ -25,7 +25,8 @@ import { Asistencia, EstadoAsistencia } from '../asistencias/entities/asistencia
 import { Evaluacion } from '../evaluaciones/entities/evaluacion.entity.js';
 import { Calificacion } from '../evaluaciones/entities/calificacion.entity.js';
 import { ConfiguracionEvaluacion } from '../evaluaciones/entities/configuracion-evaluacion.entity.js';
-import { ModoRecuperatorio, TipoEvaluacion } from '../evaluaciones/evaluation.enums.js';
+import { ModoRecuperatorio } from '../evaluaciones/evaluation.enums.js';
+import { calcularPromedioAlumno } from '../evaluaciones/promedios.util.js';
 
 export interface SecuenciaInasistencia {
   consecutivasActuales: number;
@@ -268,8 +269,6 @@ export class AlertasService {
     ]);
 
     const modoRecuperatorio = configEval?.modo_recuperatorio ?? ModoRecuperatorio.MAYOR;
-    const originales = evaluaciones.filter((e) => e.tipo !== TipoEvaluacion.RECUPERATORIO);
-    const recuperatorios = evaluaciones.filter((e) => e.tipo === TipoEvaluacion.RECUPERATORIO);
 
     const evaluacionIds = evaluaciones.map((e) => e.id);
     const calificaciones = evaluacionIds.length
@@ -285,46 +284,12 @@ export class AlertasService {
     for (const alumno of alumnos) {
       if (!alumno) continue;
 
-      let totalPonderado = 0;
-      let ponderacionValida = 0;
-      let notasDirectas: number[] = [];
-
-      for (const original of originales) {
-        const califOriginal = calificaciones.find(
-          (c) => c.evaluacion_id === original.id && c.alumno_id === alumno.id,
-        );
-        const notaOrig = califOriginal?.valor_numerico !== null && califOriginal?.valor_numerico !== undefined
-          ? Number(califOriginal.valor_numerico)
-          : undefined;
-
-        const recups = recuperatorios.filter((r) => r.evaluacion_original_id === original.id);
-        const califRecup = calificaciones.find(
-          (c) => recups.some((r) => r.id === c.evaluacion_id) && c.alumno_id === alumno.id,
-        );
-        const notaRecup = califRecup?.valor_numerico !== null && califRecup?.valor_numerico !== undefined
-          ? Number(califRecup.valor_numerico)
-          : undefined;
-
-        let notaEfectiva = notaOrig;
-        if (notaRecup !== undefined && notaOrig === undefined) {
-          notaEfectiva = notaRecup;
-        } else if (notaRecup !== undefined && notaOrig !== undefined) {
-          notaEfectiva = modoRecuperatorio === ModoRecuperatorio.PROMEDIO
-            ? (notaOrig + notaRecup) / 2
-            : Math.max(notaOrig, notaRecup);
-        }
-
-        if (notaEfectiva !== undefined) {
-          const peso = Number(original.ponderacion) || 1;
-          totalPonderado += notaEfectiva * peso;
-          ponderacionValida += peso;
-          notasDirectas.push(notaEfectiva);
-        }
-      }
-
-      const promedio = ponderacionValida > 0 
-        ? Number((totalPonderado / ponderacionValida).toFixed(2)) 
-        : null;
+      const { promedio, cantidadNotasValidas } = calcularPromedioAlumno(
+        alumno.id,
+        evaluaciones,
+        calificaciones,
+        modoRecuperatorio,
+      );
 
       // #374: Si el promedio calculado está por debajo del límite configurable (#373)
       if (promedio !== null && promedio < limiteBajo) {
@@ -345,7 +310,7 @@ export class AlertasService {
             promedio,
             limiteBajo,
             limiteCritico,
-            cantidadNotas: notasDirectas.length,
+            cantidadNotas: cantidadNotasValidas,
           },
         });
 

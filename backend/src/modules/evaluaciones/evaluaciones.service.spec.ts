@@ -238,7 +238,7 @@ describe('EvaluacionesService', () => {
     });
   });
 
-  it('deja el promedio vacío cuando faltan notas o la ponderación no suma 100', async () => {
+  it('deja el promedio vacío cuando faltan notas', async () => {
     evaluationRepo.find.mockResolvedValue([{
       id: 'evaluation-1',
       curso_id: 'course-1',
@@ -253,9 +253,73 @@ describe('EvaluacionesService', () => {
     const result = await service.calcularPromedios('course-1');
 
     expect(result.ponderaciones_configuradas).toBe(false);
+    expect(result.es_parcial).toBe(true);
     expect(result.promedio_curso).toBeNull();
     expect(result.alumnos[0].promedio).toBeNull();
     expect(result.alumnos[0].promedio_parcial).toBeNull();
+  });
+
+  it('calcula promedio parcial cuando las ponderaciones no suman 100 e ignora evaluaciones con 0%', async () => {
+    evaluationRepo.find.mockResolvedValue([
+      {
+        id: 'eval-40',
+        nombre: 'Parcial 1',
+        curso_id: 'course-1',
+        tipo: TipoEvaluacion.EXAMEN,
+        ponderacion: '40',
+        evaluacion_original_id: null,
+        fecha: '2026-04-01',
+      },
+      {
+        id: 'eval-0',
+        nombre: 'Diagnóstico',
+        curso_id: 'course-1',
+        tipo: TipoEvaluacion.ORAL,
+        ponderacion: '0',
+        evaluacion_original_id: null,
+        fecha: '2026-03-15',
+      },
+    ]);
+    enrollmentRepo.find.mockResolvedValue([
+      { alumno_id: 'student-1' },
+      { alumno_id: 'student-2' },
+    ]);
+    studentRepo.find.mockResolvedValue([
+      { id: 'student-1', nombre: 'Ana', apellido: 'Pérez', identificacion: '123' },
+      { id: 'student-2', nombre: 'Luis', apellido: 'Gómez', identificacion: '456' },
+    ]);
+    gradeRepo.find.mockResolvedValue([
+      { evaluacion_id: 'eval-40', alumno_id: 'student-1', modelo: ModeloCalificacion.CUANTITATIVO, valor_numerico: '8', valor_conceptual: null },
+      { evaluacion_id: 'eval-0', alumno_id: 'student-1', modelo: ModeloCalificacion.CUANTITATIVO, valor_numerico: '2', valor_conceptual: null },
+      { evaluacion_id: 'eval-40', alumno_id: 'student-2', modelo: ModeloCalificacion.CUANTITATIVO, valor_numerico: '6', valor_conceptual: null },
+    ]);
+
+    const result = await service.calcularPromedios('course-1');
+
+    expect(result.ponderaciones_configuradas).toBe(false);
+    expect(result.es_parcial).toBe(true);
+    expect(result.alumnos[0].promedio).toBe(8); // eval-0 (nota 2) fue ignorada
+    expect(result.alumnos[1].promedio).toBe(6);
+    expect(result.promedio_curso).toBe(7); // (8 + 6) / 2
+  });
+
+  it('con múltiples recuperatorios toma el más reciente en el que el alumno tenga nota', async () => {
+    evaluationRepo.find.mockResolvedValue([
+      { id: 'orig', nombre: 'Examen', curso_id: 'course-1', tipo: TipoEvaluacion.EXAMEN, ponderacion: '100', fecha: '2026-04-01' },
+      { id: 'rec-1', nombre: 'Recup 1', curso_id: 'course-1', tipo: TipoEvaluacion.RECUPERATORIO, ponderacion: '0', evaluacion_original_id: 'orig', fecha: '2026-04-10' },
+      { id: 'rec-2', nombre: 'Recup 2', curso_id: 'course-1', tipo: TipoEvaluacion.RECUPERATORIO, ponderacion: '0', evaluacion_original_id: 'orig', fecha: '2026-04-20' },
+    ]);
+    studentRepo.find.mockResolvedValue([
+      { id: 'student-1', nombre: 'Ana', apellido: 'Pérez', identificacion: '123' },
+    ]);
+    // El alumno rindió rec-1 (7) pero no rindió rec-2
+    gradeRepo.find.mockResolvedValue([
+      { evaluacion_id: 'orig', alumno_id: 'student-1', modelo: ModeloCalificacion.CUANTITATIVO, valor_numerico: '4', valor_conceptual: null },
+      { evaluacion_id: 'rec-1', alumno_id: 'student-1', modelo: ModeloCalificacion.CUANTITATIVO, valor_numerico: '7', valor_conceptual: null },
+    ]);
+
+    const result = await service.calcularPromedios('course-1');
+    expect(result.alumnos[0].promedio).toBe(7);
   });
 
   describe('eliminación y corrección', () => {

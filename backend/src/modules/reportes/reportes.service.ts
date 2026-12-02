@@ -16,6 +16,7 @@ import { Evaluacion } from '../evaluaciones/entities/evaluacion.entity.js';
 import { Calificacion } from '../evaluaciones/entities/calificacion.entity.js';
 import { ConfiguracionEvaluacion } from '../evaluaciones/entities/configuracion-evaluacion.entity.js';
 import { ModoRecuperatorio, TipoEvaluacion } from '../evaluaciones/evaluation.enums.js';
+import { calcularPromedioAlumno, calcularPromedioCurso } from '../evaluaciones/promedios.util.js';
 import { FormatoReporte, TipoReporte } from './reportes.enums.js';
 
 export interface DocumentoGenerado {
@@ -258,7 +259,6 @@ export class ReportesService {
 
     const modoRecuperatorio = configEval?.modo_recuperatorio ?? ModoRecuperatorio.MAYOR;
     const originales = evaluaciones.filter((e) => e.tipo !== TipoEvaluacion.RECUPERATORIO);
-    const recuperatorios = evaluaciones.filter((e) => e.tipo === TipoEvaluacion.RECUPERATORIO);
 
     const evaluacionIds = evaluaciones.map((e) => e.id);
     const calificaciones = evaluacionIds.length
@@ -266,45 +266,17 @@ export class ReportesService {
       : [];
 
     const resumenAlumnos = alumnos.map((alumno) => {
-      let totalPonderado = 0;
-      let ponderacionValida = 0;
+      const { promedio, detalles } = calcularPromedioAlumno(
+        alumno.id,
+        evaluaciones,
+        calificaciones,
+        modoRecuperatorio,
+      );
       const notasPorEvaluacion: Record<string, any> = {};
-
-      for (const original of originales) {
-        const califOriginal = calificaciones.find(
-          (c) => c.evaluacion_id === original.id && c.alumno_id === alumno.id,
-        );
-        const notaOrig = califOriginal?.valor_numerico !== null && califOriginal?.valor_numerico !== undefined
-          ? Number(califOriginal.valor_numerico)
-          : undefined;
-
-        const recups = recuperatorios.filter((r) => r.evaluacion_original_id === original.id);
-        const califRecup = calificaciones.find(
-          (c) => recups.some((r) => r.id === c.evaluacion_id) && c.alumno_id === alumno.id,
-        );
-        const notaRecup = califRecup?.valor_numerico !== null && califRecup?.valor_numerico !== undefined
-          ? Number(califRecup.valor_numerico)
-          : undefined;
-
-        let notaFinal = notaOrig;
-        if (notaRecup !== undefined && notaOrig === undefined) {
-          notaFinal = notaRecup;
-        } else if (notaRecup !== undefined && notaOrig !== undefined) {
-          notaFinal = modoRecuperatorio === ModoRecuperatorio.PROMEDIO
-            ? (notaOrig + notaRecup) / 2
-            : Math.max(notaOrig, notaRecup);
-        }
-
-        notasPorEvaluacion[original.nombre] = notaFinal !== undefined ? notaFinal : '-';
-
-        if (notaFinal !== undefined) {
-          const peso = Number(original.ponderacion) || 1;
-          totalPonderado += notaFinal * peso;
-          ponderacionValida += peso;
-        }
+      for (const det of detalles) {
+        notasPorEvaluacion[det.evaluacion.nombre || det.evaluacion.id] =
+          det.notaEfectiva !== null ? det.notaEfectiva : '-';
       }
-
-      const promedio = ponderacionValida > 0 ? Number((totalPonderado / ponderacionValida).toFixed(2)) : null;
 
       return {
         alumnoId: alumno.id,
@@ -316,13 +288,9 @@ export class ReportesService {
       };
     });
 
-    const promediosValidos = resumenAlumnos
-      .map((a) => (typeof a.promedioFinal === 'number' ? a.promedioFinal : null))
-      .filter((p): p is number => p !== null);
-
-    const promedioGeneral = promediosValidos.length > 0
-      ? Number((promediosValidos.reduce((acc, p) => acc + p, 0) / promediosValidos.length).toFixed(2))
-      : null;
+    const promedioGeneral = calcularPromedioCurso(
+      resumenAlumnos.map((a) => (typeof a.promedioFinal === 'number' ? a.promedioFinal : null)),
+    );
 
     const reporteDatos = {
       titulo: `Reporte de Calificaciones - ${curso.nombre}`,
@@ -348,56 +316,28 @@ export class ReportesService {
     ]);
 
     const modoRecuperatorio = configEval?.modo_recuperatorio ?? ModoRecuperatorio.MAYOR;
-    const originales = evaluaciones.filter((e) => e.tipo !== TipoEvaluacion.RECUPERATORIO);
-    const recuperatorios = evaluaciones.filter((e) => e.tipo === TipoEvaluacion.RECUPERATORIO);
 
     const evaluacionIds = evaluaciones.map((e) => e.id);
     const calificaciones = evaluacionIds.length
       ? await this.calificacionRepo.find({ where: { evaluacion_id: In(evaluacionIds), alumno_id: alumnoId } })
       : [];
 
-    let totalPonderado = 0;
-    let ponderacionValida = 0;
+    const { promedio, detalles } = calcularPromedioAlumno(
+      alumnoId,
+      evaluaciones,
+      calificaciones,
+      modoRecuperatorio,
+    );
 
-    const detalleEvaluaciones = originales.map((original) => {
-      const califOriginal = calificaciones.find((c) => c.evaluacion_id === original.id);
-      const notaOrig = califOriginal?.valor_numerico !== null && califOriginal?.valor_numerico !== undefined
-        ? Number(califOriginal.valor_numerico)
-        : null;
-
-      const recups = recuperatorios.filter((r) => r.evaluacion_original_id === original.id);
-      const califRecup = calificaciones.find((c) => recups.some((r) => r.id === c.evaluacion_id));
-      const notaRecup = califRecup?.valor_numerico !== null && califRecup?.valor_numerico !== undefined
-        ? Number(califRecup.valor_numerico)
-        : null;
-
-      let notaFinal = notaOrig;
-      if (notaRecup !== null && notaOrig === null) {
-        notaFinal = notaRecup;
-      } else if (notaRecup !== null && notaOrig !== null) {
-        notaFinal = modoRecuperatorio === ModoRecuperatorio.PROMEDIO
-          ? (notaOrig + notaRecup) / 2
-          : Math.max(notaOrig, notaRecup);
-      }
-
-      if (notaFinal !== null) {
-        const peso = Number(original.ponderacion) || 1;
-        totalPonderado += notaFinal * peso;
-        ponderacionValida += peso;
-      }
-
-      return {
-        evaluacion: original.nombre,
-        tipo: original.tipo,
-        fecha: original.fecha,
-        ponderacion: original.ponderacion,
-        notaOriginal: notaOrig !== null ? notaOrig : '-',
-        recuperatorio: notaRecup !== null ? notaRecup : '-',
-        notaDefinitiva: notaFinal !== null ? Number(notaFinal.toFixed(2)) : '-',
-      };
-    });
-
-    const promedio = ponderacionValida > 0 ? Number((totalPonderado / ponderacionValida).toFixed(2)) : null;
+    const detalleEvaluaciones = detalles.map((det) => ({
+      evaluacion: det.evaluacion.nombre,
+      tipo: det.evaluacion.tipo,
+      fecha: det.evaluacion.fecha,
+      ponderacion: det.ponderacion,
+      notaOriginal: det.notaOriginal !== null ? det.notaOriginal : '-',
+      recuperatorio: det.notaRecuperatorio !== null ? det.notaRecuperatorio : '-',
+      notaDefinitiva: det.notaEfectiva !== null ? det.notaEfectiva : '-',
+    }));
 
     const reporteDatos = {
       titulo: `Reporte de Calificaciones - ${alumno.nombre} ${alumno.apellido}`,

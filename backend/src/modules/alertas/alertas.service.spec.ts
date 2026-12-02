@@ -318,6 +318,29 @@ describe('AlertasService - Sprint 6 (HU-33 #361 y HU-34 #372)', () => {
       expect(alertas.length).toBe(0);
     });
 
+    it('soporta notas cualitativas e ignora evaluaciones con ponderación 0%', async () => {
+      mockConfigAlertaRepo.findOne.mockResolvedValue({
+        curso_id: 'curso-1',
+        limite_bajo_rendimiento: 6.0,
+        limite_critico_rendimiento: 4.0,
+      });
+
+      mockEvaluacionRepo.find.mockResolvedValue([
+        { id: 'eval-qual', curso_id: 'curso-1', tipo: TipoEvaluacion.EXAMEN, ponderacion: 50 },
+        { id: 'eval-cero', curso_id: 'curso-1', tipo: TipoEvaluacion.ORAL, ponderacion: 0 },
+      ]);
+
+      mockCalificacionRepo.find.mockResolvedValue([
+        { evaluacion_id: 'eval-qual', alumno_id: 'alumno-1', modelo: 'cualitativo', valor_numerico: null, valor_conceptual: 'Insuficiente' },
+        { evaluacion_id: 'eval-cero', alumno_id: 'alumno-1', modelo: 'cualitativo', valor_numerico: null, valor_conceptual: 'Muy bueno' },
+      ]);
+
+      const alertas = await service.detectarAlertasBajoRendimiento('curso-1');
+      expect(alertas.length).toBe(1);
+      expect(alertas[0].severidad).toBe(SeveridadAlerta.CRITICO);
+      expect(alertas[0].detalles.promedio).toBe(3); // Insuficiente = 3; eval-cero fue ignorada
+    });
+
     it('#368, #375: getAlertasCurso consolida y ordena por severidad las alertas del curso', async () => {
       mockConfigAlertaRepo.findOne.mockResolvedValue({
         curso_id: 'curso-1',

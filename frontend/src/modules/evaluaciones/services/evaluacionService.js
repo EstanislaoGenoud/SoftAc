@@ -274,8 +274,22 @@ export async function saveConfiguracionEvaluacion(courseId, changes) {
 }
 
 /**
+ * Consulta los promedios calculados por el backend (GET /evaluaciones/curso/:cursoId/promedios).
+ * Devuelve null si el curso es local/mock o el servidor no está disponible.
+ */
+export async function getPromediosCursoApi(courseId) {
+  if (!isServerId(courseId)) return null;
+  try {
+    return await request(`/evaluaciones/curso/${courseId}/promedios`);
+  } catch (error) {
+    if (error instanceof ServerUnavailableError) return null;
+    throw error;
+  }
+}
+
+/**
  * Carga evaluaciones, notas y configuración de un curso y calcula el promedio
- * de cada alumno. Lo usan el detalle de curso y el perfil del alumno.
+ * de cada alumno (parcial o definitivo). Lo usan el detalle de curso, reportes y perfil del alumno.
  */
 export async function getResumenAcademicoCurso(courseId, studentIds = []) {
   const [evaluations, config] = await Promise.all([
@@ -293,5 +307,23 @@ export async function getResumenAcademicoCurso(courseId, studentIds = []) {
     studentId: String(studentId),
     ...calculateStudentAverage(String(studentId), evaluations, gradesByEvaluation, config.modoRecuperatorio, config.modelo)
   }));
-  return { evaluations, gradesByEvaluation, config, averages };
+  const validAverages = averages.map((a) => a.average).filter((avg) => avg !== null && Number.isFinite(avg));
+  const courseAverage = validAverages.length > 0
+    ? Math.round((validAverages.reduce((sum, avg) => sum + avg, 0) / validAverages.length) * 100) / 100
+    : null;
+  const weightingTotal = Math.round(
+    evaluations
+      .filter((ev) => ev.tipo !== RECOVERY_TYPE)
+      .reduce((sum, ev) => sum + Number(ev.ponderacion || 0), 0) * 100
+  ) / 100;
+
+  return {
+    evaluations,
+    gradesByEvaluation,
+    config,
+    averages,
+    courseAverage,
+    weightingTotal,
+    isPartial: weightingTotal < 100
+  };
 }

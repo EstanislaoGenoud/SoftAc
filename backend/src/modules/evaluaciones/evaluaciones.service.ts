@@ -26,8 +26,11 @@ import { CrearRecuperatorioDto } from './dto/crear-recuperatorio.dto.js';
 import { Calificacion } from './entities/calificacion.entity.js';
 import { ConfiguracionEvaluacion } from './entities/configuracion-evaluacion.entity.js';
 import { Evaluacion } from './entities/evaluacion.entity.js';
-
-const EPSILON_PONDERACION = 0.001;
+import {
+  EPSILON_PONDERACION,
+  calcularPromedioAlumno,
+  calcularPromedioCurso,
+} from './promedios.util.js';
 
 @Injectable()
 export class EvaluacionesService {
@@ -316,57 +319,35 @@ export class EvaluacionesService {
       this.getConfiguracion(cursoId),
     ]);
     const originals = evaluations.filter((item) => item.tipo !== TipoEvaluacion.RECUPERATORIO);
-    const recoveryEvaluations = evaluations.filter((item) => item.tipo === TipoEvaluacion.RECUPERATORIO);
     const totalPonderacion = originals.reduce((sum, item) => sum + Number(item.ponderacion), 0);
     const ponderacionesConfiguradas = Math.abs(totalPonderacion - 100) < EPSILON_PONDERACION;
     const evaluationIds = evaluations.map((item) => item.id);
     const grades = evaluationIds.length
       ? await this.calificacionRepo.find({ where: { evaluacion_id: In(evaluationIds) } })
       : [];
-    const gradeMap = new Map(grades.map((grade) => [this.gradeKey(grade.evaluacion_id, grade.alumno_id), this.gradeValue(grade)]));
     const students = await this.getStudentsByIds([...studentIds]);
 
     const resultados = students.map((alumno) => {
-      let totalPonderado = 0;
-      let ponderacionValida = 0;
-      for (const original of originals) {
-        const originalGrade = gradeMap.get(this.gradeKey(original.id, alumno.id));
-        const recovery = recoveryEvaluations
-          .filter((item) => item.evaluacion_original_id === original.id)
-          .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
-        const recoveryGrade = recovery ? gradeMap.get(this.gradeKey(recovery.id, alumno.id)) : undefined;
-        let effectiveGrade = originalGrade;
-        if (recoveryGrade !== undefined && originalGrade === undefined) effectiveGrade = recoveryGrade;
-        else if (recoveryGrade !== undefined && originalGrade !== undefined) {
-          effectiveGrade = config.modo_recuperatorio === ModoRecuperatorio.PROMEDIO
-            ? (originalGrade + recoveryGrade) / 2
-            : Math.max(originalGrade, recoveryGrade);
-        }
-        const weight = Number(original.ponderacion);
-        if (effectiveGrade !== undefined && weight > 0) {
-          totalPonderado += effectiveGrade * weight;
-          ponderacionValida += weight;
-        }
-      }
-      const promedioParcial = ponderacionValida > 0
-        ? Number((totalPonderado / ponderacionValida).toFixed(2))
-        : null;
+      const { promedio, ponderacionValida } = calcularPromedioAlumno(
+        alumno.id,
+        evaluations,
+        grades,
+        config.modo_recuperatorio,
+      );
       return {
         alumno: this.studentSummary(alumno),
-        promedio: ponderacionesConfiguradas ? promedioParcial : null,
-        promedio_parcial: promedioParcial,
-        ponderacion_valida: Number(ponderacionValida.toFixed(2)),
+        promedio,
+        promedio_parcial: promedio,
+        ponderacion_valida: ponderacionValida,
       };
     });
-    const validAverages = resultados.map((item) => item.promedio).filter((value): value is number => value !== null);
-    const promedioCurso = ponderacionesConfiguradas && validAverages.length
-      ? Number((validAverages.reduce((sum, value) => sum + value, 0) / validAverages.length).toFixed(2))
-      : null;
+    const promedioCurso = calcularPromedioCurso(resultados.map((item) => item.promedio));
 
     return {
       curso_id: cursoId,
       total_ponderacion: Number(totalPonderacion.toFixed(2)),
       ponderaciones_configuradas: ponderacionesConfiguradas,
+      es_parcial: !ponderacionesConfiguradas,
       promedio_curso: promedioCurso,
       modelo: config.modelo,
       modo_recuperatorio: config.modo_recuperatorio,
