@@ -13,6 +13,7 @@ import {
   getEvaluacionesByCurso,
   GRADING_CATEGORIES,
   numericToQualitative,
+  qualitativeToNumeric,
   RECOVERY_MODES,
   RECOVERY_TYPE,
   saveCalificaciones,
@@ -452,7 +453,8 @@ function Evaluations() {
               <>
                 <div className="evolution-chart" role="img" aria-label="Gráfico de evolución de calificaciones">
                   {evolutionData.map(({ evaluation, value }) => {
-                    const numericValue = gradingConfig.modelo === "cualitativo" ? (value === "Muy bueno" ? 10 : value === "Bueno" ? 8 : value === "Regular" ? 6 : 3) : Number(value);
+                    const parsed = qualitativeToNumeric(value) ?? Number(value);
+                    const numericValue = Number.isFinite(parsed) ? parsed : 0;
                     return (
                       <div className="evolution-point" key={evaluation.id}>
                         <div className="evolution-bar-track"><div className="evolution-bar" style={{ height: `${Math.max(8, (numericValue / evolutionMax) * 100)}%` }} /></div>
@@ -465,8 +467,17 @@ function Evaluations() {
                 </div>
                 <table className="evolution-table">
                   <caption>Detalle textual de la evolución</caption>
-                  <thead><tr><th>Fecha</th><th>Evaluación</th><th>Calificación</th></tr></thead>
-                  <tbody>{evolutionData.map(({ evaluation, value }) => <tr key={`row-${evaluation.id}`}><td>{evaluation.fecha}</td><td>{evaluation.nombre}</td><td>{value}</td></tr>)}</tbody>
+                  <thead><tr><th>Fecha</th><th>Evaluación</th><th>Ponderación</th><th>Calificación</th></tr></thead>
+                  <tbody>
+                    {evolutionData.map(({ evaluation, value }) => (
+                      <tr key={`row-${evaluation.id}`}>
+                        <td>{evaluation.fecha}</td>
+                        <td>{evaluation.nombre}</td>
+                        <td>{evaluation.tipo === RECOVERY_TYPE ? "Recuperatorio" : `${Number(evaluation.ponderacion || 0)}%`}</td>
+                        <td>{value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
               </>
             )}
