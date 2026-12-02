@@ -26,6 +26,7 @@
 
 .app-navbar-back,
 .app-navbar-home,
+.app-navbar-schedule-link,
 .account-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -45,6 +46,7 @@
 
 .app-navbar-back:hover:not(:disabled),
 .app-navbar-home:hover,
+.app-navbar-schedule-link:hover,
 .account-menu-trigger:hover,
 .account-menu-item:hover {
   border-color: var(--accent-border);
@@ -58,11 +60,20 @@
 
 .app-navbar-back svg,
 .app-navbar-home svg,
+.app-navbar-schedule-link svg,
 .account-menu-trigger svg {
   width: 20px;
   height: 20px;
   margin: 0;
 }
+
+.app-navbar-schedule-link {
+  width: 44px;
+  padding: 8px;
+  color: var(--accent);
+}
+
+.app-navbar-schedule-label { display: none; }
 
 .app-navbar-brand {
   margin-right: auto;
@@ -93,6 +104,11 @@
   border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+@media (min-width: 600px) {
+  .app-navbar-schedule-link { width: auto; padding: 8px 12px; }
+  .app-navbar-schedule-label { display: inline; }
 }
 
 .account-menu-item {

@@ -94,15 +94,15 @@ export async function resolveCourseHorarioContext(courseId) {
  * Obtiene todos los horarios de todos los cursos del docente actual
  * (agregando escuelas -> cursos -> cursoMateriaId -> horarios en el frontend).
  */
-export async function getAllTeacherSchedules() {
+export async function getTeacherSchedulesSnapshot({ allowUnresolvedCourses = false } = {}) {
   const schools = await getSchools();
-  if (!Array.isArray(schools) || schools.length === 0) return [];
+  if (!Array.isArray(schools) || schools.length === 0) {
+    return { schedules: [], unresolvedCourses: [] };
+  }
 
-  const schoolDetails = await Promise.all(
-    schools.map((school) =>
-      getSchoolById(school.id).catch(() => ({ ...school, cursos: [] }))
-    )
-  );
+  // Si falla la carga de una escuela, no se puede asegurar que la validación
+  // de superposiciones incluya todos los cursos del docente.
+  const schoolDetails = await Promise.all(schools.map((school) => getSchoolById(school.id)));
 
   const courseEntries = [];
   for (const school of schoolDetails) {
@@ -120,23 +120,44 @@ export async function getAllTeacherSchedules() {
 
   const resolvedPerCourse = await Promise.all(
     courseEntries.map(async (entry) => {
-      try {
-        const { cursoMateriaId, materiaNombre } = await resolveCourseHorarioContext(entry.cursoId);
-        if (!cursoMateriaId) return [];
-        const horarios = await getHorariosByCursoMateria(cursoMateriaId);
-        return horarios.map((h) => ({
+      const { cursoMateriaId, materiaNombre } = await resolveCourseHorarioContext(entry.cursoId);
+      if (!cursoMateriaId) {
+        return {
+          unresolvedCourse: { ...entry, materiaNombre },
+          schedules: [],
+        };
+      }
+      const horarios = await getHorariosByCursoMateria(cursoMateriaId);
+      return {
+        schedules: horarios.map((h) => ({
           ...h,
           cursoId: entry.cursoId,
           cursoNombre: entry.cursoNombre,
           escuelaId: entry.escuelaId,
           escuelaNombre: entry.escuelaNombre,
           materiaNombre: materiaNombre || "",
-        }));
-      } catch {
-        return [];
-      }
+        })),
+      };
     })
   );
 
-  return resolvedPerCourse.flat();
+  const unresolvedCourses = resolvedPerCourse
+    .map((result) => result.unresolvedCourse)
+    .filter(Boolean);
+  if (unresolvedCourses.length > 0 && !allowUnresolvedCourses) {
+    const unresolved = unresolvedCourses[0];
+    throw new Error(
+      `La materia ${unresolved.materiaNombre ? `"${unresolved.materiaNombre}" de ` : ""}${unresolved.cursoNombre} (${unresolved.escuelaNombre}) está visible, pero falta el identificador cursoMateriaId que requiere la API para consultar horarios; no es posible comprobar sus superposiciones.`
+    );
+  }
+
+  return {
+    schedules: resolvedPerCourse.flatMap((result) => result.schedules),
+    unresolvedCourses,
+  };
+}
+
+export async function getAllTeacherSchedules() {
+  const snapshot = await getTeacherSchedulesSnapshot();
+  return snapshot.schedules;
 }

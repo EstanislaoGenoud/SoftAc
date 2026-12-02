@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getCourseById } from "@/modules/cursos";
 import { CalendarIcon, CheckIcon, PlusIcon, TrashIcon } from "@/shared/components/Icon";
 import {
   createHorario,
   getAllTeacherSchedules,
-  getHorariosByCursoMateria,
   resolveCourseHorarioContext,
 } from "../services/horarioService";
 import {
@@ -31,6 +30,7 @@ function CourseSchedule() {
   const [materiaNombre, setMateriaNombre] = useState("");
   const [existingCourseSchedules, setExistingCourseSchedules] = useState([]);
   const [allTeacherSchedules, setAllTeacherSchedules] = useState([]);
+  const [teacherSchedulesError, setTeacherSchedulesError] = useState("");
 
   const [blocks, setBlocks] = useState([createEmptyBlock()]);
   const [blockErrors, setBlockErrors] = useState([]);
@@ -39,6 +39,7 @@ function CourseSchedule() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -50,20 +51,23 @@ function CourseSchedule() {
         const [courseData, context, teacherSchedules] = await Promise.all([
           getCourseById(courseId),
           resolveCourseHorarioContext(courseId),
-          getAllTeacherSchedules().catch(() => []),
+          getAllTeacherSchedules().catch((error) => ({ error })),
         ]);
 
         if (!active) return;
         setCourse(courseData);
         setCursoMateriaId(context.cursoMateriaId);
         setMateriaNombre(context.materiaNombre || "");
-        setAllTeacherSchedules(teacherSchedules);
-
-        if (context.cursoMateriaId) {
-          const courseSchedules = await getHorariosByCursoMateria(context.cursoMateriaId).catch(
-            () => []
+        if (teacherSchedules?.error) {
+          setTeacherSchedulesError(
+            `${teacherSchedules.error.message || "No se pudieron cargar todos los horarios."} No se habilitó el guardado para evitar superposiciones.`
           );
-          if (active) setExistingCourseSchedules(courseSchedules);
+        } else {
+          setAllTeacherSchedules(teacherSchedules);
+          const courseSchedules = teacherSchedules.filter(
+            (schedule) => schedule.cursoId === courseId
+          );
+          setExistingCourseSchedules(courseSchedules);
         }
       } catch (err) {
         if (active) setLoadError(err.message || "No se pudo cargar la información del curso.");
@@ -104,10 +108,15 @@ function CourseSchedule() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (submittingRef.current || isSubmitting) return;
 
     setFormError("");
     setSuccessMsg("");
+
+    if (teacherSchedulesError) {
+      setFormError(teacherSchedulesError);
+      return;
+    }
 
     if (!cursoMateriaId) {
       setFormError(
@@ -140,9 +149,10 @@ function CourseSchedule() {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
+    const createdList = [];
     try {
-      const createdList = [];
       for (const block of blocks) {
         const created = await createHorario({
           cursoMateriaId,
@@ -168,8 +178,19 @@ function CourseSchedule() {
           : `Se registraron ${createdList.length} bloques horarios correctamente.`
       );
     } catch (err) {
-      setFormError(err.message || "Error al guardar los horarios.");
+      if (createdList.length > 0) {
+        setExistingCourseSchedules((prev) => [...prev, ...createdList]);
+        setAllTeacherSchedules((prev) => [...prev, ...createdList]);
+        setBlocks((prev) => prev.slice(createdList.length));
+        setBlockErrors((prev) => prev.slice(createdList.length));
+        setFormError(
+          `Se registraron ${createdList.length} de ${blocks.length} bloques. Los restantes quedaron en el formulario para reintentar. Error: ${err.message || "no se pudo guardar el bloque."}`
+        );
+      } else {
+        setFormError(err.message || "Error al guardar los horarios.");
+      }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -213,7 +234,9 @@ function CourseSchedule() {
 
         {!cursoMateriaId && (
           <div className="schedule-warning" role="alert">
-            Este curso todavía no tiene una materia/clase vinculada visible desde el listado. Si fue creado anteriormente, registrá una clase primero para habilitar el guardado de horarios.
+            {materiaNombre
+              ? `La materia “${materiaNombre}” está cargada, pero falta el identificador cursoMateriaId que requiere la API para registrar el horario. Si el curso ya tiene una clase, volvé a cargar esta pantalla para recuperar su vínculo.`
+              : "No se pudo resolver el identificador cursoMateriaId requerido por la API para registrar el horario. Si el curso ya tiene una clase, volvé a cargar esta pantalla para recuperar su vínculo."}
           </div>
         )}
 
@@ -348,6 +371,12 @@ function CourseSchedule() {
             </div>
           )}
 
+          {teacherSchedulesError && (
+            <div className="schedule-form-error" role="alert">
+              {teacherSchedulesError}
+            </div>
+          )}
+
           {successMsg && (
             <div className="schedule-form-success" role="status">
               <CheckIcon /> {successMsg}
@@ -357,7 +386,7 @@ function CourseSchedule() {
           <button
             type="submit"
             className="schedule-submit-btn"
-            disabled={isSubmitting || !cursoMateriaId}
+            disabled={isSubmitting || !cursoMateriaId || Boolean(teacherSchedulesError)}
           >
             {isSubmitting ? "Guardando..." : "Guardar horario"}
           </button>

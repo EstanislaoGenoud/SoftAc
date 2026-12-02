@@ -69,6 +69,11 @@ export function isStudentAtRisk(records = [], minimumPercentage = 75) {
   return percentage !== null && percentage < Number(minimumPercentage);
 }
 
+export function isStudentAtOrBelowRiskLimit(records = [], minimumPercentage = 75) {
+  const percentage = calculateAttendancePercentage(records);
+  return percentage !== null && percentage <= Number(minimumPercentage);
+}
+
 export function summarizeAttendance(records = []) {
   const summary = records.reduce(
     (result, record) => {
