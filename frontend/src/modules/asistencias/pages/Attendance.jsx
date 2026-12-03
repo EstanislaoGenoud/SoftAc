@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { coursesData } from "@/modules/cursos";
 import { getCourseById } from "@/modules/cursos/services/courseService";
 import { studentsData } from "@/modules/alumnos";
@@ -11,11 +11,15 @@ import {
   ATTENDANCE_STATES,
   calculateAttendancePercentage,
   getAttendance,
-  isStudentAtRisk,
+  isStudentAtOrBelowRiskLimit,
   saveAttendance,
-  buildClassRecords,
-  summarizeAttendance
+  buildClassRecords
 } from "../services/attendanceService";
+import {
+  getPeriodMonthCount,
+  suggestPeriodEndDate,
+  suggestPeriodName
+} from "../utils/attendancePeriod";
 import "../styles/Attendance.css";
 
 const DEFAULT_RISK_LIMIT = 75;
@@ -38,6 +42,16 @@ function createDefaultRecords(students) {
   }, {});
 }
 
+function getAttendanceStateLabel(state) {
+  const labels = {
+    [ATTENDANCE_STATES.PRESENTE]: "Presente",
+    [ATTENDANCE_STATES.AUSENTE]: "Ausente",
+    [ATTENDANCE_STATES.MEDIA_FALTA]: "Media falta",
+    [ATTENDANCE_STATES.AUSENTE_CON_CERTIFICADO]: "Ausente justificada",
+  };
+  return labels[state] || "Sin registrar";
+}
+
 function normalizeStudent(student) {
   const fullName = [student.nombre, student.apellido].filter(Boolean).join(" ");
 
@@ -51,12 +65,14 @@ function normalizeStudent(student) {
 
 function Attendance() {
   const { courseId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const [course, setCourse] = useState(() => 
     coursesData.find((item) => String(item.id) === String(courseId)) || null
   );
 
-  const [isCreateClassOpen, setIsCreateClassOpen] = useState(false);
+  const [isCreateClassOpen, setIsCreateClassOpen] = useState(() => Boolean(location.state?.openCreateClassModal));
   const [courseStudents, setCourseStudents] = useState([]);
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentsError, setStudentsError] = useState("");
@@ -65,6 +81,18 @@ function Attendance() {
   const [classesLoading, setClassesLoading] = useState(true);
   const [classesError, setClassesError] = useState("");
   const [attendanceByClass, setAttendanceByClass] = useState({});
+  const [attendanceProgressByClass, setAttendanceProgressByClass] = useState({});
+  const attendanceRequestsRef = useRef(new Map());
+  const [activeStudentIndex, setActiveStudentIndex] = useState(0);
+  const [isAttendanceReview, setIsAttendanceReview] = useState(false);
+  const [periodStartDate, setPeriodStartDate] = useState("");
+  const [periodEndDate, setPeriodEndDate] = useState("");
+  const [periodRegime, setPeriodRegime] = useState("");
+  const [customPeriodMonths, setCustomPeriodMonths] = useState("");
+  const [periodName, setPeriodName] = useState("");
+  const [periodAttendanceLoading, setPeriodAttendanceLoading] = useState(false);
+  const [periodAttendanceError, setPeriodAttendanceError] = useState("");
+  const periodRequestSequenceRef = useRef(0);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -79,6 +107,87 @@ function Attendance() {
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [notesDraft, setNotesDraft] = useState("");
   const [notesMessage, setNotesMessage] = useState("");
+
+  const ensureAttendanceLoaded = useCallback((classId) => {
+    const classKey = String(classId);
+    if (attendanceByClass[classKey]) {
+      return Promise.resolve({
+        records: attendanceByClass[classKey],
+        completedIds: attendanceProgressByClass[classKey] || []
+      });
+    }
+    if (attendanceRequestsRef.current.has(String(classId))) {
+      return attendanceRequestsRef.current.get(String(classId));
+    }
+
+    const request = getAttendance(classId).then((records) => {
+      const validStudentIds = new Set(courseStudents.map((student) => String(student.id)));
+      const filteredRecords = Object.fromEntries(
+        Object.entries(records || {}).filter(([id]) => validStudentIds.has(String(id)))
+      );
+      const completedIds = Object.keys(filteredRecords);
+      setAttendanceByClass((current) => ({
+        ...current,
+        [classId]: { ...createDefaultRecords(courseStudents), ...filteredRecords }
+      }));
+      setAttendanceProgressByClass((current) => ({ ...current, [classId]: completedIds }));
+      return { records: filteredRecords, completedIds };
+    }).finally(() => {
+      attendanceRequestsRef.current.delete(String(classId));
+    });
+
+    attendanceRequestsRef.current.set(String(classId), request);
+    return request;
+  }, [attendanceByClass, attendanceProgressByClass, courseStudents]);
+
+  async function loadPeriodAttendance(startDate, endDate) {
+    setPeriodAttendanceError("");
+    const sequence = ++periodRequestSequenceRef.current;
+    if (!startDate || !endDate || startDate > endDate) {
+      setPeriodAttendanceLoading(false);
+      return;
+    }
+
+    const matchingClasses = classes.filter((item) => {
+      const date = String(item.fecha || "").slice(0, 10);
+      const status = String(item.estado || "DICTADA").toUpperCase();
+      return date >= startDate && date <= endDate && !["SUSPENDIDA", "FERIADO"].includes(status);
+    });
+    setPeriodAttendanceLoading(true);
+    try {
+      await Promise.all(matchingClasses.map((item) => ensureAttendanceLoaded(item.id)));
+    } catch (error) {
+      if (sequence === periodRequestSequenceRef.current) {
+        setPeriodAttendanceError(error.message || "No se pudo cargar la asistencia del período.");
+      }
+    } finally {
+      if (sequence === periodRequestSequenceRef.current) setPeriodAttendanceLoading(false);
+    }
+  }
+
+  function updateSuggestedPeriod(nextRegime, nextStartDate, nextCustomMonths = customPeriodMonths) {
+    const months = getPeriodMonthCount(nextRegime, nextCustomMonths);
+    const suggestedEndDate = months ? suggestPeriodEndDate(nextStartDate, months) : "";
+    const suggestedName = months ? suggestPeriodName(nextStartDate, nextRegime, months) : "";
+    setPeriodRegime(nextRegime);
+    setPeriodStartDate(nextStartDate);
+    setPeriodEndDate(suggestedEndDate);
+    setPeriodName(suggestedName);
+    loadPeriodAttendance(nextStartDate, suggestedEndDate);
+  }
+
+  function handlePeriodEndDateChange(value) {
+    setPeriodEndDate(value);
+    loadPeriodAttendance(periodStartDate, value);
+  }
+
+  useEffect(() => {
+    if (!location.state?.openCreateClassModal) return;
+    navigate(location.pathname, {
+      replace: true,
+      state: { ...location.state, openCreateClassModal: false },
+    });
+  }, [location.pathname, location.state, navigate]);
 
   // Cargar datos del curso desde la API con fallback local
   useEffect(() => {
@@ -146,23 +255,59 @@ function Attendance() {
   const selectedClass = classes.find((item) => String(item.id) === String(selectedClassId));
   // Solo los alumnos visibles: así nunca se envían registros viejos de la caché local.
   const currentRecords = buildClassRecords(courseStudents, attendanceByClass[selectedClassId] || {});
-  const currentRecordList = Object.values(currentRecords);
-  const currentSummary = summarizeAttendance(currentRecordList);
+  const courseStudentIdSet = new Set(courseStudents.map((student) => String(student.id)));
+  const completedStudentIdSet = new Set(
+    (attendanceProgressByClass[selectedClassId] || [])
+      .map(String)
+      .filter((studentId) => courseStudentIdSet.has(studentId))
+  );
+  const allStudentsCompleted = courseStudents.length > 0 && courseStudents.every(
+    (student) => completedStudentIdSet.has(String(student.id))
+  );
+  const activeStudent = courseStudents[activeStudentIndex] || null;
+  const periodRangeValid = Boolean(
+    periodStartDate && periodEndDate && periodStartDate <= periodEndDate
+  );
+  const classesInPeriod = useMemo(() => {
+    if (!periodRangeValid) return [];
+    return classes.filter((item) => {
+      const classDate = String(item.fecha || "").slice(0, 10);
+      const classState = String(item.estado || "DICTADA").toUpperCase();
+      return classDate >= periodStartDate && classDate <= periodEndDate &&
+        !["SUSPENDIDA", "FERIADO"].includes(classState);
+    });
+  }, [classes, periodEndDate, periodRangeValid, periodStartDate]);
 
-  const allStudentRecords = useMemo(() => {
+  const studentPeriodRecords = useMemo(() => {
     return courseStudents.reduce((result, student) => {
-      result[student.id] = Object.values(attendanceByClass)
-        .map((records) => records[student.id] || records[String(student.id)])
-        .filter(Boolean);
+      const studentId = String(student.id);
+      result[studentId] = classesInPeriod.flatMap((classItem) => {
+        const recordedIds = attendanceProgressByClass[classItem.id] || [];
+        if (!recordedIds.map(String).includes(studentId)) return [];
+        const records = attendanceByClass[classItem.id] || {};
+        const record = records[studentId] || records[student.id];
+        return record ? [record] : [];
+      });
       return result;
     }, {});
-  }, [attendanceByClass, courseStudents]);
+  }, [attendanceByClass, attendanceProgressByClass, classesInPeriod, courseStudents]);
 
-  const courseRecordList = Object.values(allStudentRecords).flat();
-  const coursePercentage = calculateAttendancePercentage(courseRecordList);
-  const studentsAtRisk = courseStudents.filter((student) =>
-    isStudentAtRisk(allStudentRecords[student.id], riskLimit)
-  );
+  const studentPeriodPercentages = useMemo(() => {
+    return courseStudents.reduce((result, student) => {
+      const studentId = String(student.id);
+      result[studentId] = calculateAttendancePercentage(studentPeriodRecords[studentId] || []);
+      return result;
+    }, {});
+  }, [courseStudents, studentPeriodRecords]);
+
+  const studentsAtRisk = periodRangeValid
+    ? courseStudents.filter((student) =>
+        isStudentAtOrBelowRiskLimit(studentPeriodRecords[String(student.id)] || [], riskLimit)
+      )
+    : [];
+  const studentsWithPeriodRecords = courseStudents.filter(
+    (student) => studentPeriodPercentages[String(student.id)] !== null
+  ).length;
 
   useEffect(() => {
     let isMounted = true;
@@ -187,19 +332,20 @@ function Attendance() {
   }, [courseId]);
 
   useEffect(() => {
-    if (!selectedClassId || attendanceByClass[selectedClassId]) return;
+    if (!selectedClassId || studentsLoading || attendanceByClass[selectedClassId]) return;
     let isMounted = true;
 
     async function loadAttendance() {
       setAttendanceLoading(true);
       setAttendanceError("");
       try {
-        const records = await getAttendance(selectedClassId);
+        const { completedIds } = await ensureAttendanceLoaded(selectedClassId);
         if (!isMounted) return;
-        setAttendanceByClass((current) => ({
-          ...current,
-          [selectedClassId]: { ...createDefaultRecords(courseStudents), ...records }
-        }));
+        const firstPendingIndex = courseStudents.findIndex(
+          (student) => !completedIds.includes(String(student.id))
+        );
+        setActiveStudentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0);
+        setIsAttendanceReview(courseStudents.length > 0 && firstPendingIndex === -1);
       } catch (error) {
         if (isMounted) setAttendanceError(error.message || "No se pudo cargar la asistencia.");
       } finally {
@@ -209,10 +355,13 @@ function Attendance() {
 
     loadAttendance();
     return () => { isMounted = false; };
-  }, [selectedClassId, courseStudents, attendanceByClass]);
+  }, [selectedClassId, courseStudents, attendanceByClass, studentsLoading, ensureAttendanceLoaded]);
 
   function updateStudentState(studentId, estado) {
     setSaveMessage("");
+    const validStudentIds = new Set(courseStudents.map((student) => String(student.id)));
+    const nextCompletedIds = [...new Set([...completedStudentIdSet, String(studentId)])]
+      .filter((id) => validStudentIds.has(id));
     setAttendanceByClass((current) => ({
       ...current,
       [selectedClassId]: {
@@ -224,6 +373,25 @@ function Attendance() {
         }
       }
     }));
+    setAttendanceProgressByClass((current) => ({
+      ...current,
+      [selectedClassId]: nextCompletedIds,
+    }));
+
+    const currentIndex = courseStudents.findIndex((student) => String(student.id) === String(studentId));
+    const nextPendingIndex = courseStudents.findIndex(
+      (student, index) => index > currentIndex && !nextCompletedIds.includes(String(student.id))
+    );
+    if (nextPendingIndex >= 0) {
+      setActiveStudentIndex(nextPendingIndex);
+    } else if (nextCompletedIds.length >= courseStudents.length) {
+      setIsAttendanceReview(true);
+    } else {
+      const firstPendingIndex = courseStudents.findIndex(
+        (student) => !nextCompletedIds.includes(String(student.id))
+      );
+      setActiveStudentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0);
+    }
   }
 
   async function handleSaveAttendance() {
@@ -248,8 +416,27 @@ function Attendance() {
       ...current,
       [newClass.id]: createDefaultRecords(courseStudents)
     }));
+    setAttendanceProgressByClass((current) => ({ ...current, [newClass.id]: [] }));
+    setActiveStudentIndex(0);
+    setIsAttendanceReview(false);
     setIsCreateClassOpen(false);
     setSaveMessage("Clase registrada correctamente.");
+  }
+
+  function handleAttendanceClassChange(nextClassId) {
+    setSelectedClassId(nextClassId);
+    setSaveMessage("");
+    const completedIds = new Set((attendanceProgressByClass[nextClassId] || []).map(String));
+    const firstPendingIndex = courseStudents.findIndex(
+      (student) => !completedIds.has(String(student.id))
+    );
+    setActiveStudentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0);
+    setIsAttendanceReview(courseStudents.length > 0 && firstPendingIndex === -1);
+  }
+
+  function reviewStudent(index) {
+    setActiveStudentIndex(index);
+    setIsAttendanceReview(false);
   }
 
   function handleRiskLimitChange(event) {
@@ -297,7 +484,7 @@ function Attendance() {
               id="attendance-class"
               className="attendance-class-select"
               value={selectedClassId}
-              onChange={(event) => setSelectedClassId(event.target.value)}
+              onChange={(event) => handleAttendanceClassChange(event.target.value)}
               disabled={classesLoading || classes.length === 0}
             >
               {classes.length === 0 && <option value="">No hay clases registradas</option>}
@@ -321,100 +508,205 @@ function Attendance() {
 
         {selectedClass && (
           <>
-            <section className="attendance-class-notes" aria-labelledby="class-notes-title">
-              <div className="class-notes-header">
-                <h3 id="class-notes-title" className="class-notes-title">Observaciones de la clase</h3>
-                {!isEditingNotes && (
-                  <button type="button" className="btn-edit-note" onClick={() => { setNotesDraft(selectedClass.observaciones || ""); setIsEditingNotes(true); }}>
-                    Editar
-                  </button>
-                )}
-              </div>
-              {isEditingNotes ? (
-                <div className="class-notes-form">
-                  <textarea
-                    className="class-notes-textarea"
-                    value={notesDraft}
-                    onChange={(event) => setNotesDraft(event.target.value)}
-                    aria-label="Observaciones de la clase"
-                  />
-                  <div className="class-notes-actions">
-                    <button type="button" className="btn-cancel-note" onClick={() => setIsEditingNotes(false)}>Cancelar</button>
-                    <button type="button" className="btn-save-note" onClick={handleSaveNotes}>Guardar</button>
-                  </div>
-                </div>
-              ) : (
-                <p className={selectedClass.observaciones ? "class-note-content" : "class-note-empty"}>
-                  {selectedClass.observaciones || "Sin observaciones registradas."}
-                </p>
-              )}
-              {notesMessage && <small className="attendance-inline-message" role="status">{notesMessage}</small>}
-            </section>
-
-            <section className="attendance-overview" aria-label="Resumen de asistencia">
-              <div><strong>{currentSummary.porcentaje ?? 0}%</strong><span>Clase seleccionada</span></div>
-              <div><strong>{coursePercentage ?? 0}%</strong><span>Curso</span></div>
-              <div><strong>{studentsAtRisk.length}</strong><span>En riesgo</span></div>
-            </section>
-
-            <div className="risk-settings">
-              <label htmlFor="risk-limit">Riesgo si la asistencia es menor a (%)</label>
-              <input id="risk-limit" type="number" min="0" max="100" value={riskLimit} onChange={handleRiskLimitChange} />
-            </div>
-
             {attendanceLoading && <p className="attendance-feedback" role="status">Cargando asistencia...</p>}
             {attendanceError && <p className="attendance-feedback attendance-feedback-error" role="alert">{attendanceError}</p>}
             {studentsLoading && <p className="attendance-feedback" role="status">Cargando alumnos...</p>}
             {studentsError && <p className="attendance-feedback" role="status">{studentsError}</p>}
 
-            <section className="attendance-student-list" aria-label="Alumnos">
-              {courseStudents.length === 0 && !studentsLoading ? (
-                <p className="attendance-feedback">No hay alumnos para este curso.</p>
-              ) : courseStudents.map((student) => {
-                const record = currentRecords[student.id] || currentRecords[String(student.id)] || { estado: ATTENDANCE_STATES.PRESENTE };
-                const percentage = calculateAttendancePercentage(allStudentRecords[student.id]);
-                const atRisk = isStudentAtRisk(allStudentRecords[student.id], riskLimit);
-                return (
-                  <article key={student.id} className={`attendance-student ${atRisk ? "student-at-risk" : ""}`}>
-                    <div>
-                      <h3>{student.name}</h3>
-                      <p>DNI: {student.dni}</p>
-                      <p className="student-attendance-meta">
-                        Asistencia: {percentage === null ? "Sin datos" : `${percentage}%`}
-                        {atRisk && <strong className="risk-label"> · En riesgo</strong>}
-                      </p>
+            {courseStudents.length === 0 && !studentsLoading ? (
+              <p className="attendance-feedback">No hay alumnos para este curso.</p>
+            ) : !studentsLoading && !attendanceLoading && courseStudents.length > 0 && (
+              <>
+                {!isAttendanceReview ? (
+                  <section className="attendance-taking" aria-label="Registro secuencial de asistencia">
+                    <div className="attendance-step-progress" aria-live="polite">
+                      <strong>Alumno {Math.min(activeStudentIndex + 1, courseStudents.length)} de {courseStudents.length}</strong>
+                      <span>{completedStudentIdSet.size} de {courseStudents.length} registrados</span>
+                      <progress value={completedStudentIdSet.size} max={courseStudents.length} aria-label="Progreso de asistencia" />
                     </div>
-                    <div className="attendance-controls" aria-label={`Estado de ${student.name}`}>
-                      <button type="button" className={`present-button ${record.estado === ATTENDANCE_STATES.PRESENTE ? "is-selected" : ""}`} onClick={() => updateStudentState(student.id, ATTENDANCE_STATES.PRESENTE)}>
-                        <CheckIcon /> Presente
-                      </button>
-                      <button type="button" className={`absent-button ${record.estado === ATTENDANCE_STATES.AUSENTE ? "is-selected" : ""}`} onClick={() => updateStudentState(student.id, ATTENDANCE_STATES.AUSENTE)}>
-                        <CrossIcon /> Ausente
-                      </button>
-                      <button type="button" className={`half-absence-button ${record.estado === ATTENDANCE_STATES.MEDIA_FALTA ? "is-selected" : ""}`} onClick={() => updateStudentState(student.id, ATTENDANCE_STATES.MEDIA_FALTA)}>
-                        ½ Media falta
-                      </button>
-                      <button 
-                        type="button" 
-                        className={`half-absence-button ${record.estado === ATTENDANCE_STATES.AUSENTE_CON_CERTIFICADO ? "is-selected" : ""}`}
-                        style={record.estado === ATTENDANCE_STATES.AUSENTE_CON_CERTIFICADO ? { background: "#e0f2fe", color: "#0369a1", borderColor: "#0284c7" } : {}}
-                        onClick={() => updateStudentState(student.id, ATTENDANCE_STATES.AUSENTE_CON_CERTIFICADO)}
-                        title="Ausente justificado con certificado"
-                      >
-                        Justificada
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
 
-            <div className="attendance-save-actions">
-              <button type="button" className="btn-save-attendance" onClick={handleSaveAttendance} disabled={isSaving || attendanceLoading}>
-                {isSaving ? "Guardando..." : "Guardar asistencia"}
-              </button>
-              {saveMessage && <p role="status">{saveMessage}</p>}
-            </div>
+                    {activeStudent && (() => {
+                      const studentId = String(activeStudent.id);
+                      const record = currentRecords[studentId] || { estado: ATTENDANCE_STATES.PRESENTE };
+                      const hasRecordedState = completedStudentIdSet.has(studentId);
+                      return (
+                        <article className="attendance-current-student" key={studentId}>
+                          <p className="attendance-current-student-label">Registrá el estado de</p>
+                          <h3>{activeStudent.name}</h3>
+                          {activeStudent.dni && <p className="attendance-current-student-dni">DNI: {activeStudent.dni}</p>}
+                          <div className="attendance-controls attendance-current-controls" aria-label={`Estado de ${activeStudent.name}`}>
+                            <button type="button" className={`present-button ${hasRecordedState && record.estado === ATTENDANCE_STATES.PRESENTE ? "is-selected" : ""}`} onClick={() => updateStudentState(studentId, ATTENDANCE_STATES.PRESENTE)}>
+                              <CheckIcon /> Presente
+                            </button>
+                            <button type="button" className={`absent-button ${hasRecordedState && record.estado === ATTENDANCE_STATES.AUSENTE ? "is-selected" : ""}`} onClick={() => updateStudentState(studentId, ATTENDANCE_STATES.AUSENTE)}>
+                              <CrossIcon /> Ausente
+                            </button>
+                            <button type="button" className={`half-absence-button ${hasRecordedState && record.estado === ATTENDANCE_STATES.MEDIA_FALTA ? "is-selected" : ""}`} onClick={() => updateStudentState(studentId, ATTENDANCE_STATES.MEDIA_FALTA)}>
+                              ½ Media falta
+                            </button>
+                            <button type="button" className={`justified-button ${hasRecordedState && record.estado === ATTENDANCE_STATES.AUSENTE_CON_CERTIFICADO ? "is-selected" : ""}`} onClick={() => updateStudentState(studentId, ATTENDANCE_STATES.AUSENTE_CON_CERTIFICADO)}>
+                              Justificada
+                            </button>
+                          </div>
+                          {activeStudentIndex > 0 && (
+                            <button type="button" className="attendance-previous-student" onClick={() => setActiveStudentIndex((index) => Math.max(0, index - 1))}>
+                              ← Alumno anterior
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })()}
+                  </section>
+                ) : (
+                  <>
+                    <section className="attendance-review" aria-labelledby="attendance-review-title">
+                      <header>
+                        <h3 id="attendance-review-title">Revisá la asistencia</h3>
+                        <p>Confirmá los estados de todos los alumnos antes de guardar.</p>
+                      </header>
+                      <ul className="attendance-review-list">
+                        {courseStudents.map((student, index) => {
+                          const record = currentRecords[String(student.id)] || { estado: ATTENDANCE_STATES.PRESENTE };
+                          const studentId = String(student.id);
+                          const percentage = studentPeriodPercentages[studentId];
+                          const hasPeriod = periodRangeValid;
+                          const hasPeriodData = percentage !== null;
+                          const atRisk = hasPeriodData && percentage <= riskLimit;
+                          return (
+                            <li key={student.id}>
+                              <div>
+                                <strong>{student.name}</strong>
+                                <span>{getAttendanceStateLabel(record.estado)}</span>
+                                <span className="attendance-student-risk-meta">
+                                  {periodAttendanceLoading && hasPeriod
+                                    ? "Calculando período…"
+                                    : !hasPeriod
+                                      ? "Elegí un período para calcular"
+                                      : !hasPeriodData
+                                        ? "Sin asistencias registradas en el período"
+                                        : `${percentage}% de asistencia · ${atRisk ? "En riesgo" : "Sin riesgo"}`}
+                                </span>
+                              </div>
+                              <button type="button" onClick={() => reviewStudent(index)}>Cambiar</button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+
+                    <section className="attendance-class-notes" aria-labelledby="class-notes-title">
+                      <div className="class-notes-header">
+                        <h3 id="class-notes-title" className="class-notes-title">Observaciones de la clase</h3>
+                        {!isEditingNotes && (
+                          <button type="button" className="btn-edit-note" onClick={() => { setNotesDraft(selectedClass.observaciones || ""); setIsEditingNotes(true); }}>
+                            Editar
+                          </button>
+                        )}
+                      </div>
+                      {isEditingNotes ? (
+                        <div className="class-notes-form">
+                          <textarea className="class-notes-textarea" value={notesDraft} onChange={(event) => setNotesDraft(event.target.value)} aria-label="Observaciones de la clase" />
+                          <div className="class-notes-actions">
+                            <button type="button" className="btn-cancel-note" onClick={() => setIsEditingNotes(false)}>Cancelar</button>
+                            <button type="button" className="btn-save-note" onClick={handleSaveNotes}>Guardar</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className={selectedClass.observaciones ? "class-note-content" : "class-note-empty"}>
+                          {selectedClass.observaciones || "Sin observaciones registradas."}
+                        </p>
+                      )}
+                      {notesMessage && <small className="attendance-inline-message" role="status">{notesMessage}</small>}
+                    </section>
+
+                    <section className="attendance-period-settings" aria-labelledby="attendance-period-title">
+                      <h3 id="attendance-period-title">Asistencia por período académico</h3>
+                      <p>El porcentaje se calcula individualmente con las asistencias registradas dentro del rango elegido.</p>
+                      <div className="attendance-period-fields">
+                        <label htmlFor="attendance-period-regime">
+                          Tipo de período
+                          <select
+                            id="attendance-period-regime"
+                            value={periodRegime}
+                            onChange={(event) => updateSuggestedPeriod(event.target.value, periodStartDate)}
+                          >
+                            <option value="">Seleccioná un régimen</option>
+                            <option value="ANUAL">Anual (12 meses)</option>
+                            <option value="SEMESTRAL">Semestral (6 meses)</option>
+                            <option value="CUATRIMESTRAL">Cuatrimestral (4 meses)</option>
+                            <option value="TRIMESTRAL">Trimestral (3 meses)</option>
+                            <option value="BIMESTRAL">Bimestral (2 meses)</option>
+                            <option value="PERSONALIZADO">Personalizado</option>
+                          </select>
+                        </label>
+                        {periodRegime === "PERSONALIZADO" && (
+                          <label htmlFor="attendance-period-months">
+                            Cantidad de meses
+                            <input
+                              id="attendance-period-months"
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={customPeriodMonths}
+                              onChange={(event) => {
+                                setCustomPeriodMonths(event.target.value);
+                                updateSuggestedPeriod(periodRegime, periodStartDate, event.target.value);
+                              }}
+                            />
+                          </label>
+                        )}
+                        <label htmlFor="attendance-period-start">
+                          Fecha de inicio
+                          <input
+                            id="attendance-period-start"
+                            type="date"
+                            value={periodStartDate}
+                            onChange={(event) => updateSuggestedPeriod(periodRegime, event.target.value)}
+                          />
+                        </label>
+                        <label htmlFor="attendance-period-end">
+                          Fecha de fin (editable)
+                          <input id="attendance-period-end" type="date" value={periodEndDate} onChange={(event) => handlePeriodEndDateChange(event.target.value)} />
+                        </label>
+                        <label htmlFor="attendance-period-name">
+                          Nombre del período (editable)
+                          <input
+                            id="attendance-period-name"
+                            type="text"
+                            value={periodName}
+                            onChange={(event) => setPeriodName(event.target.value)}
+                            placeholder="Ej.: 1.º Cuatrimestre 2026"
+                          />
+                        </label>
+                      </div>
+                      <small className="attendance-period-hint">El nombre sugerido toma marzo como inicio del ciclo académico. La fecha de fin puede ajustarse manualmente.</small>
+                      {periodStartDate && periodEndDate && periodStartDate > periodEndDate && (
+                        <p className="attendance-period-error" role="alert">La fecha de inicio no puede ser posterior a la fecha de fin.</p>
+                      )}
+                      {periodAttendanceLoading && <p role="status">Cargando asistencias del período…</p>}
+                      {periodAttendanceError && <p className="attendance-period-error" role="alert">{periodAttendanceError}</p>}
+                      {periodRangeValid && !periodAttendanceLoading && (
+                        <p className="attendance-period-counts">
+                          {classesInPeriod.length} {classesInPeriod.length === 1 ? "clase" : "clases"} en el rango · {studentsWithPeriodRecords} alumnos con datos · {studentsAtRisk.length} en riesgo
+                        </p>
+                      )}
+                      <div className="risk-settings">
+                        <label htmlFor="risk-limit">Mínimo de asistencia para no estar en riesgo (%)</label>
+                        <input id="risk-limit" type="number" min="0" max="100" value={riskLimit} onChange={handleRiskLimitChange} />
+                      </div>
+                      <small>Para no estar en riesgo, cada alumno debe superar este porcentaje. Si queda igual o por debajo, está en riesgo.</small>
+                    </section>
+
+                    <div className="attendance-save-actions">
+                      <button type="button" className="btn-save-attendance" onClick={handleSaveAttendance} disabled={isSaving || attendanceLoading || !allStudentsCompleted}>
+                        {isSaving ? "Guardando..." : "Guardar asistencia"}
+                      </button>
+                      {saveMessage && <p role="status">{saveMessage}</p>}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </>
         )}
       </section>

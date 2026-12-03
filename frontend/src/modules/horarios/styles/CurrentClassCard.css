@@ -1,0 +1,24 @@
+.current-class-card { margin-bottom: 20px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.current-class-active { border: 2px solid var(--accent); }
+.current-class-upcoming { border-left: 5px solid #c98218; }
+.current-class-conflict { border-left: 5px solid var(--danger); }
+.current-class-status { color: var(--accent); font-size: .8rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.current-class-card h2 { margin: 5px 0 14px; font-size: clamp(1.2rem, 4vw, 1.55rem); }
+.current-class-details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.current-class-details div { min-width: 0; }
+.current-class-details dt { color: var(--text); font-size: .76rem; font-weight: 700; text-transform: uppercase; }
+.current-class-details dd { margin: 2px 0 0; color: var(--text-h); font-weight: 650; overflow-wrap: anywhere; }
+.current-class-action-heading { margin: 18px 0 -8px; color: var(--text-h); font-size: 1rem; }
+.current-class-actions { display: grid; gap: 10px; margin-top: 18px; }
+.current-class-actions button { min-height: 50px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 11px; background: var(--accent); color: #fff; font-weight: 800; cursor: pointer; }
+.current-class-actions .current-class-secondary-action { background: var(--surface); color: var(--accent); }
+.current-class-actions button:hover { filter: brightness(.95); }
+.current-class-start-hint, .current-class-count-error, .current-class-updated { display: block; margin-top: 14px; color: var(--text); font-size: .84rem; }
+.current-class-updated { margin-top: 16px; font-size: .76rem; }
+.current-class-conflict ul { margin-bottom: 0; padding-left: 20px; }
+
+@media (min-width: 650px) {
+  .current-class-card { padding: 22px; }
+  .current-class-details { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .current-class-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -46,7 +46,7 @@ import {
   StudentIntegralReport
 } from "@/modules/reportes";
 import AppNavbar from "@/shared/components/AppNavbar";
-import { CourseSchedule } from "@/modules/horarios";
+import { CourseSchedule, WeeklySchedule } from "@/modules/horarios";
 
 
 function App() {
@@ -110,6 +110,12 @@ function App() {
         <Route path="/escuelas" element={
           <ProtectedRoute>
             <Schools schools={schools} onDeleteSchool={handleDeleteSchool} />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/horarios" element={
+          <ProtectedRoute>
+            <WeeklySchedule />
           </ProtectedRoute>
         } />
 

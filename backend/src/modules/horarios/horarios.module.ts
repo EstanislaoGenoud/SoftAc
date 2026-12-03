@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { HorariosService } from './horarios.service.js';
+import { HorarioDetectorService } from './horario-detector.service.js';
 import { HorariosController } from './horarios.controller.js';
+import { HorariosService } from './horarios.service.js';
 
 @Module({
   controllers: [HorariosController],
-  providers: [HorariosService],
+  providers: [HorariosService, HorarioDetectorService],
+  exports: [HorariosService, HorarioDetectorService],
 })
 export class HorariosModule {}

@@ -323,6 +323,156 @@
   width: 100%;
 }
 
+.attendance-taking {
+  margin-top: 18px;
+}
+
+.attendance-step-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  align-items: center;
+  margin-bottom: 14px;
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.attendance-step-progress span {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.attendance-step-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+.attendance-current-student {
+  padding: 22px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.attendance-current-student-label {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.attendance-current-student h3 {
+  margin: 0;
+  color: var(--text-h);
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  overflow-wrap: anywhere;
+}
+
+.attendance-current-student-dni {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.attendance-current-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.attendance-current-controls button {
+  min-width: 0;
+  min-height: 58px;
+  padding: 10px 8px;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.attendance-controls .justified-button {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.attendance-previous-student {
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-h);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.attendance-review {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.attendance-review header h3 {
+  margin: 0 0 4px;
+  color: var(--text-h);
+  font-size: 1.1rem;
+}
+
+.attendance-review header p {
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.attendance-review-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attendance-review-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.attendance-review-list li div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.attendance-review-list li strong {
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.attendance-review-list li span {
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.attendance-review-list li button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .attendance-student {
   display: flex;
   flex-direction: column;
@@ -459,6 +609,83 @@
   background: var(--surface);
   color: var(--text-h);
   font: inherit;
+}
+
+.attendance-period-settings {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.attendance-period-settings h3 {
+  margin: 0;
+  color: var(--text-h);
+  font-size: 1rem;
+}
+
+.attendance-period-settings > p {
+  margin: 8px 0 12px;
+  font-size: 0.88rem;
+}
+
+.attendance-period-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.attendance-period-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.attendance-period-fields input,
+.attendance-period-fields select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.attendance-period-counts {
+  font-weight: 600;
+}
+
+.attendance-period-error {
+  color: #b42318;
+}
+
+.attendance-period-settings .risk-settings {
+  margin-bottom: 8px;
+}
+
+.attendance-period-settings > small {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.attendance-period-settings .attendance-period-hint {
+  margin-top: 8px;
+}
+
+.attendance-student-risk-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (min-width: 560px) {
+  .attendance-period-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .attendance-inline-message {
