@@ -27,11 +27,14 @@ import { Tenant } from './system/users/entities/tenant.entity.js';
       port: parseInt(process.env.DB_PORT || '3306', 10),
       username: process.env.DB_USERNAME || 'root',
       password: process.env.DB_PASSWORD || '',
-      database: 'sistema_db',
+      database: process.env.DB_NAME || 'sistema_db',
       entities: [Usuario, Tenant],
-      // Crear usuarios y tenants automáticamente en desarrollo local.
-      // En producción se deben desplegar mediante migraciones.
-      synchronize: process.env.NODE_ENV !== 'production' && process.env.DB_SYNCHRONIZE !== 'false',
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+      // Crear usuarios y tenants automáticamente en desarrollo local o cuando DB_SYNCHRONIZE=true.
+      // En producción con migraciones definir DB_SYNCHRONIZE=false.
+      synchronize:
+        process.env.DB_SYNCHRONIZE === 'true' ||
+        (process.env.NODE_ENV !== 'production' && process.env.DB_SYNCHRONIZE !== 'false'),
     }),
     TenantModule,
     AuthModule,

@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:3000';
+import { API_URL } from '../../../shared/config/api.js';
 
 export async function login(email, password) {
     const response = await fetch(`${API_URL}/auth/login`, {

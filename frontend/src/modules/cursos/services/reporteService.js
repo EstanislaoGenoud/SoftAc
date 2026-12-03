@@ -2,7 +2,7 @@
  * Servicio frontend de Reportes Académicos (Sprint 7: HU-35, HU-36, HU-37, HU-38)
  */
 
-const API_BASE_URL = "http://localhost:3000";
+import { API_URL as API_BASE_URL } from "../../../shared/config/api.js";
 
 function getAuthToken() {
   if (typeof localStorage !== "undefined") {

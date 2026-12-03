@@ -91,13 +91,14 @@ export class AuthService {
       { expiresIn: '15m', secret: process.env.JWT_RESET_SECRET || 'llave-reset-segura' }
     );
 
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     // TODO: Aquí iría la integración con Nodemailer/SendGrid
     console.log(`\n========================================`);
     console.log(`📧 [EMAIL SIMULADO EN CONSOLA]`);
     console.log(`Para: ${user.email}`);
     console.log(`Asunto: Recuperación de contraseña`);
     console.log(`Haz clic aquí para cambiar tu contraseña:`);
-    console.log(`http://localhost:5173/reset-password?token=${resetToken}`);
+    console.log(`${frontendUrl}/restablecer-contrasena?token=${resetToken}`);
     console.log(`========================================\n`);
 
     return { message: 'Si el correo existe, se enviaron instrucciones.' };

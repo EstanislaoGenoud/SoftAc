@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:3000";
+import { API_URL } from "../../../shared/config/api.js";
 const STORAGE_PREFIX = "softac_asistencia_";
 
 export const ATTENDANCE_STATES = {

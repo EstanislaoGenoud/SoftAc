@@ -9,7 +9,7 @@ import {
 import { getClasesByCursoMateria, getUltimaClase } from "@/modules/asistencias/services/clasesService";
 import { formatTimeShort, normalizeDay } from "../utils/horarioValidation";
 
-const API_URL = "http://localhost:3000";
+import { API_URL } from "../../../shared/config/api.js";
 
 function getAuthHeaders() {
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : "";
