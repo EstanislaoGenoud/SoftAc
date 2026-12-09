@@ -32,11 +32,13 @@ import {
   ChartBarIcon,
   CalendarIcon
 } from "@/shared/components/Icon";
+import { useToast } from "@/shared/components/ToastContext";
 import "../styles/CourseDetail.css";
 
 function CourseDetail() {
   const { id, courseId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   // Estados del curso y carga
   const [course, setCourse] = useState(null);
@@ -258,7 +260,7 @@ function CourseDetail() {
       });
       setAlerts(updatedAlerts);
     } catch (err) {
-      alert(`Error al registrar entrega: ${err.message}`);
+      toast.error(`Error al registrar entrega: ${err.message}`);
     }
   }
 

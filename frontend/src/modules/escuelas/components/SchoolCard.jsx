@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EditIcon, TrashIcon } from "@/shared/components/Icon";
+import ConfirmModal from "@/shared/components/ConfirmModal";
 import "../styles/SchoolCard.css";
 
 function SchoolCard({ school, onDeleteSchool }) {
     const navigate = useNavigate();
+    const [confirmOpen, setConfirmOpen] = useState(false);
 
     const schoolName = school.nombre || school.name;
     const schoolCity = school.ciudad || school.city || "Sin ciudad asignada";
@@ -31,18 +34,22 @@ function SchoolCard({ school, onDeleteSchool }) {
                     <EditIcon /> Editar
                 </button>
 
-                <button onClick={() => {
-                    const confirmed = window.confirm(
-                        `¿Querés eliminar la escuela "${schoolName}"?`
-                    );
-                    if (confirmed) {
-                        onDeleteSchool(school.id);
-                    }
-                }}
-                >
+                <button onClick={() => setConfirmOpen(true)}>
                     <TrashIcon /> Eliminar
                 </button>
             </div>
+
+            <ConfirmModal
+                isOpen={confirmOpen}
+                title="Eliminar escuela"
+                message={`¿Querés eliminar la escuela "${schoolName}"?`}
+                confirmLabel="Eliminar"
+                onConfirm={() => {
+                    setConfirmOpen(false);
+                    onDeleteSchool(school.id);
+                }}
+                onCancel={() => setConfirmOpen(false)}
+            />
 
         </article>
     );

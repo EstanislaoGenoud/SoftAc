@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import { getCourseById } from "@/modules/cursos";
 import { getStudentsByCourse } from "@/modules/alumnos";
 import { PlusIcon, TaskIcon, CrossIcon } from "@/shared/components/Icon";
+import ConfirmModal from "@/shared/components/ConfirmModal";
+import { useToast } from "@/shared/components/ToastContext";
 import {
   getTareasByCurso,
   getEntregasByTarea,
@@ -27,6 +29,8 @@ export function Tasks() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [notification, setNotification] = useState("");
   const [activeTab, setActiveTab] = useState("TODAS"); // 'TODAS' | 'NO_ENTREGADOS'
+  const [tareaToDelete, setTareaToDelete] = useState(null);
+  const toast = useToast();
 
   useEffect(() => {
     let active = true;
@@ -72,11 +76,14 @@ export function Tasks() {
     setTimeout(() => setNotification(""), 4000);
   }
 
-  async function handleDeleteTarea(tarea) {
-    const confirmed = window.confirm(
-      `¿Querés eliminar la tarea "${tarea.titulo}"? También se eliminarán sus entregas registradas.`
-    );
-    if (!confirmed) return;
+  function handleDeleteTarea(tarea) {
+    setTareaToDelete(tarea);
+  }
+
+  async function confirmDeleteTarea() {
+    if (!tareaToDelete) return;
+    const tarea = tareaToDelete;
+    setTareaToDelete(null);
 
     try {
       await deleteTarea(tarea.id);
@@ -89,7 +96,7 @@ export function Tasks() {
       setNotification("Tarea eliminada correctamente.");
       setTimeout(() => setNotification(""), 4000);
     } catch (err) {
-      alert(`Error al eliminar la tarea: ${err.message}`);
+      toast.error(`Error al eliminar la tarea: ${err.message}`);
     }
   }
 
@@ -113,7 +120,7 @@ export function Tasks() {
       setNotification("Entrega registrada correctamente.");
       setTimeout(() => setNotification(""), 3000);
     } catch (err) {
-      alert(`Error al registrar entrega: ${err.message}`);
+      toast.error(`Error al registrar entrega: ${err.message}`);
     }
   }
 
@@ -263,6 +270,19 @@ export function Tasks() {
         cursoId={courseId}
         cursoNombre={courseName}
         onTaskCreated={handleTaskCreated}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(tareaToDelete)}
+        title="Eliminar tarea"
+        message={
+          tareaToDelete
+            ? `¿Querés eliminar la tarea "${tareaToDelete.titulo}"? También se eliminarán sus entregas registradas.`
+            : ""
+        }
+        confirmLabel="Eliminar"
+        onConfirm={confirmDeleteTarea}
+        onCancel={() => setTareaToDelete(null)}
       />
     </main>
   );

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { login, register } from "../services/authService";
 import { PlusIcon, StudentIcon, LockIcon, UnlockIcon } from "@/shared/components/Icon";
+import { useToast } from "@/shared/components/ToastContext";
 import "../styles/Login.css";
 
 function Login() {
@@ -11,12 +12,13 @@ function Login() {
     const [isRegistering, setIsRegistering] = useState(false);
 
     const navigate = useNavigate();
+    const toast = useToast();
 
     async function handleSubmit(event) {
         event.preventDefault();
 
         if (!email || !password) {
-            alert("Completa el email y la contraseña");
+            toast.error("Completá el email y la contraseña.");
             return;
         }
 
@@ -24,14 +26,14 @@ function Login() {
             if (isRegistering) {
                 const nombre = email.split('@')[0];
                 await register({ email, password, nombre });
-                alert("¡Registro exitoso! Iniciando sesión...");
+                toast.success("¡Registro exitoso! Iniciando sesión...");
             }
             
             await login(email, password);
             navigate("/escuelas");
             
         } catch (error) {
-            alert(error.message);
+            toast.error(error.message);
         }
     }
 

@@ -46,7 +46,9 @@ import {
   StudentIntegralReport
 } from "@/modules/reportes";
 import AppNavbar from "@/shared/components/AppNavbar";
+import { ToastProvider } from "@/shared/components/ToastContext";
 import { CourseSchedule, WeeklySchedule } from "@/modules/horarios";
+import { Agenda } from "@/modules/agenda";
 
 
 function App() {
@@ -79,6 +81,7 @@ function App() {
   }
 
   return (
+    <ToastProvider>
     <BrowserRouter>
 
       <Routes>
@@ -106,6 +109,12 @@ function App() {
 
 
         {/* RUTAS PROTEGIDAS */}
+
+        <Route path="/agenda" element={
+          <ProtectedRoute>
+            <Agenda />
+          </ProtectedRoute>
+        } />
 
         <Route path="/escuelas" element={
           <ProtectedRoute>
@@ -231,6 +240,7 @@ function App() {
       </Routes>
 
     </BrowserRouter>
+    </ToastProvider>
   );
 }
 

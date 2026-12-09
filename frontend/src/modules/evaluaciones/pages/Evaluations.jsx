@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { coursesData, getCourseById } from "@/modules/cursos";
 import { getStudentsByCourse, normalizeStudent, studentsData } from "@/modules/alumnos";
 import { PlusIcon, TrashIcon } from "@/shared/components/Icon";
+import ConfirmModal from "@/shared/components/ConfirmModal";
 import {
   calculateStudentAverage,
   createEvaluacion,
@@ -43,6 +44,7 @@ function Evaluations() {
   const [grades, setGrades] = useState({});
   const [gradesLoading, setGradesLoading] = useState(false);
   const [gradesSaving, setGradesSaving] = useState(false);
+  const [evaluationToDelete, setEvaluationToDelete] = useState(null);
   const [gradesMessage, setGradesMessage] = useState("");
   const [gradesError, setGradesError] = useState("");
   const [config, setConfig] = useState(defaultConfig);
@@ -268,11 +270,14 @@ function Evaluations() {
     }
   }
 
-  async function handleDeleteEvaluation(evaluation) {
-    const confirmed = window.confirm(
-      `¿Querés eliminar la evaluación "${evaluation.nombre}"? También se eliminarán sus notas.`
-    );
-    if (!confirmed) return;
+  function handleDeleteEvaluation(evaluation) {
+    setEvaluationToDelete(evaluation);
+  }
+
+  async function confirmDeleteEvaluation() {
+    if (!evaluationToDelete) return;
+    const evaluation = evaluationToDelete;
+    setEvaluationToDelete(null);
 
     setError("");
     setSuccess("");
@@ -544,6 +549,19 @@ function Evaluations() {
           </section>
         )}
       </section>
+
+      <ConfirmModal
+        isOpen={Boolean(evaluationToDelete)}
+        title="Eliminar evaluación"
+        message={
+          evaluationToDelete
+            ? `¿Querés eliminar la evaluación "${evaluationToDelete.nombre}"? También se eliminarán sus notas.`
+            : ""
+        }
+        confirmLabel="Eliminar"
+        onConfirm={confirmDeleteEvaluation}
+        onCancel={() => setEvaluationToDelete(null)}
+      />
     </main>
   );
 }
