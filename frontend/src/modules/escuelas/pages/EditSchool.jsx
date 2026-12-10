@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getSchoolById, updateSchool } from "../services/schoolService";
 import { SaveIcon } from "@/shared/components/Icon";
+import { useToast } from "@/shared/components/ToastContext";
 import "../styles/EditSchool.css";
 
 function EditSchool() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
@@ -43,16 +45,16 @@ function EditSchool() {
     event.preventDefault();
 
     if (!name.trim() || !city.trim()) {
-      alert("Por favor completá todos los campos.");
+      toast.error("Por favor completá todos los campos.");
       return;
     }
 
     try {
       await updateSchool(id, { nombre: name, ciudad: city });
-      alert("Escuela actualizada correctamente.");
+      toast.success("Escuela actualizada correctamente.");
       navigate("/escuelas");
     } catch (err) {
-      alert("Error al actualizar: " + err.message);
+      toast.error("Error al actualizar: " + err.message);
     }
   }
 

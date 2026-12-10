@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import AccountMenu from "./AccountMenu";
-import { ArrowLeftIcon, HomeIcon } from "./Icon";
+import { ArrowLeftIcon, CalendarIcon, HomeIcon } from "./Icon";
 import "./AppNavbar.css";
 
 function AppNavbar({ showAccountMenu = true }) {
@@ -38,6 +38,18 @@ function AppNavbar({ showAccountMenu = true }) {
             </button>
           )}
           <span className="app-navbar-brand">Gestión Académica</span>
+          {showAccountMenu && (
+            <button
+              type="button"
+              className="app-navbar-schedule-link"
+              aria-label="Ver horario semanal"
+              aria-current={location.pathname === "/horarios" ? "page" : undefined}
+              onClick={() => navigate("/horarios")}
+            >
+              <CalendarIcon />
+              <span className="app-navbar-schedule-label">Horario</span>
+            </button>
+          )}
           {showAccountMenu && (
             <button
               type="button"

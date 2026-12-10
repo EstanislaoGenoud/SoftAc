@@ -1,0 +1,42 @@
+.weekly-schedule-page {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  text-align: left;
+}
+
+.weekly-schedule-header { margin-bottom: 20px; }
+.weekly-schedule-header h1 { margin: 6px 0; }
+.weekly-schedule-header > p { color: var(--text); }
+.weekly-schedule-date-time { font-size: .95rem; font-weight: 600; color: var(--text); }
+.weekly-schedule-kicker { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-size: .82rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.weekly-schedule-kicker svg { width: 18px; height: 18px; }
+.weekly-schedule-panel, .weekly-day { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.weekly-schedule-empty { padding: 22px 18px; }
+.weekly-schedule-empty h2 { margin: 0 0 8px; }
+.weekly-schedule-error, .weekly-schedule-today-note { padding: 12px 14px; border: 1px solid var(--accent-border); border-radius: 10px; background: var(--accent-light); color: var(--text-h); }
+.weekly-schedule-error { border-color: rgba(200, 76, 85, .4); background: rgba(200, 76, 85, .08); color: var(--danger); }
+.weekly-schedule-incomplete { margin-bottom: 16px; padding: 12px 14px; border: 1px solid #d5a54e; border-radius: 10px; background: #fff7e6; color: #66480f; font-size: .9rem; }
+.weekly-schedule-list { display: grid; gap: 14px; }
+.weekly-day { padding: 14px; }
+.weekly-day-today { border: 2px solid var(--accent); }
+.weekly-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.weekly-today-badge { padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .72rem; letter-spacing: .02em; }
+.weekly-day-items { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.weekly-schedule-course-link { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; min-height: 44px; padding: 12px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--bg); color: var(--text-h); text-decoration: none; }
+.weekly-schedule-course-link:hover { border-color: var(--accent-border); background: var(--accent-light); }
+.weekly-schedule-time { grid-row: span 2; align-self: start; font-weight: 800; white-space: nowrap; }
+.weekly-schedule-course { font-weight: 750; }
+.weekly-schedule-subject, .weekly-schedule-school { grid-column: 2; color: var(--text); font-size: .86rem; }
+.weekly-schedule-link-hint { grid-column: 1 / -1; margin-top: 5px; color: var(--accent); font-size: .8rem; font-weight: 700; }
+.weekly-day-empty { margin: 0; color: var(--text); font-size: .9rem; }
+
+@media (min-width: 1080px) {
+  .weekly-schedule-page { padding: 32px 24px 56px; }
+  .weekly-schedule-list { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; gap: 10px; }
+  .weekly-day { min-width: 0; padding: 11px; }
+  .weekly-day-heading { font-size: 1rem; }
+  .weekly-schedule-course-link { grid-template-columns: 1fr; padding: 10px; overflow-wrap: anywhere; }
+  .weekly-schedule-time { grid-row: auto; white-space: normal; }
+  .weekly-schedule-subject, .weekly-schedule-school { grid-column: 1; }
+}

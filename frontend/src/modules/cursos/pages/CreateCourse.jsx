@@ -3,11 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { createCourse } from "../services/courseService";
 import { getSchoolById, getSchools } from "@/modules/escuelas";
 import { PlusIcon } from "@/shared/components/Icon";
+import { useToast } from "@/shared/components/ToastContext";
 import "@/modules/escuelas/styles/EditSchool.css";
 
 function CreateCourse() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [school, setSchool] = useState(null);
   const [schools, setSchools] = useState([]);
@@ -36,7 +38,7 @@ function CreateCourse() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!nombreCurso.trim() || !nombreMateria.trim() || !escuelaId) {
-      alert("Por favor completá todos los campos.");
+      toast.error("Por favor completá todos los campos.");
       return;
     }
 
@@ -47,10 +49,10 @@ function CreateCourse() {
         nombreCurso,
         nombreMateria
       });
-      alert("Curso creado exitosamente.");
+      toast.success("Curso creado exitosamente.");
       navigate(`/escuelas/${escuelaId}/cursos`);
     } catch (error) {
-      alert("Error al crear el curso: " + error.message);
+      toast.error("Error al crear el curso: " + error.message);
     } finally {
       setIsSubmitting(false);
     }

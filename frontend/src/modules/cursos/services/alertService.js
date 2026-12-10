@@ -2,7 +2,7 @@
  * Servicio para gestión y persistencia de alertas académicas (#361 HU-33 y #372 HU-34)
  */
 
-const API_URL = "http://localhost:3000";
+import { API_URL } from "../../../shared/config/api.js";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STORAGE_KEY_ATTENDED = "softac_mock_alertas_atendidas";
 const STORAGE_PREFIX_SETTINGS = "softac_course_alert_settings_";

@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:3000';
+import { API_URL } from '../../../shared/config/api.js';
 const COURSE_MATERIAS_STORAGE_KEY = 'softac_course_materias';
 const COURSE_CURSO_MATERIA_IDS_KEY = 'softac_course_curso_materias';
 

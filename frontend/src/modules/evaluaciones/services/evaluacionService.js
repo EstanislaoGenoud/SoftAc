@@ -31,6 +31,7 @@ import {
   saveGradingConfigMock,
   saveRecoveryConfigMock
 } from "./evaluacionMockService.js";
+import { API_URL } from "../../../shared/config/api.js";
 
 export {
   RECOVERY_MODES,
@@ -43,7 +44,6 @@ export const GRADING_CATEGORIES = MOCK_GRADING_CATEGORIES;
 export const GRADING_MODELS = { CUANTITATIVO: "cuantitativo", CUALITATIVO: "cualitativo" };
 export const RECOVERY_TYPE = "Recuperatorio";
 
-const API_URL = "http://localhost:3000";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** El servidor respondió, pero con un error que hay que mostrar. */

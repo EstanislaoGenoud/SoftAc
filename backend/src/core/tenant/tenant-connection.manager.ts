@@ -17,6 +17,12 @@ export class TenantConnectionManager {
       }
     }
 
+    // En producción compilada (dist/*.js) evitamos matchear *.entity.d.ts
+    const isCompiled = import.meta.url.endsWith('.js');
+    const entitiesGlob = isCompiled
+      ? import.meta.dirname + '/../../modules/**/*.entity.js'
+      : import.meta.dirname + '/../../modules/**/*.entity.ts';
+
     // Leemos las credenciales AHORA, para asegurarnos de que ConfigModule ya cargó el .env
     const dataSource = new DataSource({
       type: 'mysql',
@@ -25,9 +31,10 @@ export class TenantConnectionManager {
       username: process.env.DB_USERNAME || 'root',
       password: process.env.DB_PASSWORD || '',
       database: tenantDbName,
-      entities: [import.meta.dirname + '/../../modules/**/*.entity{.ts,.js}'],
-      synchronize: true, // Auto-crear tablas en desarrollo
-      logging: true,
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+      entities: [entitiesGlob],
+      synchronize: process.env.DB_SYNCHRONIZE !== 'false',
+      logging: process.env.DB_LOGGING === 'true' || process.env.NODE_ENV !== 'production',
     } as any);
 
     try {

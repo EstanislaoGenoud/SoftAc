@@ -2,7 +2,7 @@
  * Servicio frontend de Alertas Académicas (Sprint 6: HU-33 #361, HU-34 #372)
  */
 
-const API_BASE_URL = "http://localhost:3000";
+import { API_URL as API_BASE_URL } from "../../../shared/config/api.js";
 
 function getAuthToken() {
   if (typeof localStorage !== "undefined") {
