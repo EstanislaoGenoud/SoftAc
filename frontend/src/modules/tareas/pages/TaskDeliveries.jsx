@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
+import { useToast } from "@/shared/components/ToastContext";
 import { getCourseById } from "@/modules/cursos";
 import { getStudentsByCourse } from "@/modules/alumnos";
 import {
@@ -24,6 +25,7 @@ import "../styles/Tasks.css";
 
 export function TaskDeliveries() {
   const { courseId, taskId } = useParams();
+  const toast = useToast();
 
   const [course, setCourse] = useState(null);
   const [tarea, setTarea] = useState(null);
@@ -117,7 +119,7 @@ export function TaskDeliveries() {
         ...prev,
         [aid]: anterior
       }));
-      alert(`Error al actualizar entrega: ${err.message}`);
+      toast.error(`Error al actualizar entrega: ${err.message}`);
     } finally {
       setSavingStudentId(null);
     }
@@ -159,7 +161,7 @@ export function TaskDeliveries() {
       );
       setTimeout(() => setActionMessage(""), 3500);
     } catch (err) {
-      alert(`Error al marcar entregas masivas: ${err.message}`);
+      toast.error(`Error al marcar entregas masivas: ${err.message}`);
     } finally {
       setIsBatchSaving(false);
     }

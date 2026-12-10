@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createSchool } from "../services/schoolService";
 import { PlusIcon } from "@/shared/components/Icon";
+import { useToast } from "@/shared/components/ToastContext";
 import "../styles/CreateSchool.css";
 
 function CreateSchool() {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
@@ -15,7 +17,7 @@ function CreateSchool() {
     event.preventDefault();
 
     if (!name.trim() || !city.trim()) {
-      alert(" Por favor completá todos los campos.");
+      toast.error("Por favor completá todos los campos.");
       return;
     }
 
@@ -23,10 +25,10 @@ function CreateSchool() {
       setIsSubmitting(true);
       await createSchool({ nombre: name, ciudad: city });
       
-      alert("Escuela creada correctamente.");
+      toast.success("Escuela creada correctamente.");
       navigate("/escuelas");
     } catch (error) {
-      alert("Error al guardar en el servidor: " + error.message);
+      toast.error("Error al guardar en el servidor: " + error.message);
     } finally {
       setIsSubmitting(false);
     }
