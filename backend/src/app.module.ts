@@ -14,6 +14,7 @@ import { AsistenciasModule } from './modules/asistencias/asistencias.module.js';
 import { EvaluacionesModule } from './modules/evaluaciones/evaluaciones.module.js';
 import { AlertasModule } from './modules/alertas/alertas.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
+import { AgendaModule } from './modules/agenda/agenda.module.js';
 import { Usuario } from './system/users/entities/usuario.entity.js';
 import { Tenant } from './system/users/entities/tenant.entity.js';
 
@@ -47,6 +48,7 @@ import { Tenant } from './system/users/entities/tenant.entity.js';
     EvaluacionesModule,
     AlertasModule,
     ReportesModule,
+    AgendaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

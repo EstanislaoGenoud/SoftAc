@@ -147,3 +147,15 @@ CREATE TABLE alertas (
     INDEX idx_alertas_alumno (alumno_id),
     INDEX idx_alertas_tipo_estado (tipo, estado)
 );
+CREATE TABLE agenda_eventos (
+    id CHAR(36) PRIMARY KEY,
+    titulo VARCHAR(160) NOT NULL,
+    fecha DATE NOT NULL,
+    tipo ENUM('EXAMEN', 'EVENTO', 'ENTREGA', 'RECORDATORIO') NOT NULL DEFAULT 'EVENTO',
+    hora VARCHAR(5) NULL,
+    escuela_curso VARCHAR(160) NULL,
+    detalle TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_agenda_fecha (fecha)
+);

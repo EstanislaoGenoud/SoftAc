@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarIcon, CheckIcon, PlusIcon, TrashIcon } from "@/shared/components/Icon";
 import ConfirmModal from "@/shared/components/ConfirmModal";
 import { useToast } from "@/shared/components/ToastContext";
 import {
   AGENDA_EVENT_TYPES,
-  createAgendaEvent,
-  deleteAgendaEvent,
+  createAgendaEventApi,
+  deleteAgendaEventApi,
+  fetchAgendaEvents,
   getAgendaEvents,
   getAgendaEventsByDate,
   getLocalDateString,
@@ -81,6 +82,16 @@ function Agenda() {
   const [eventToDelete, setEventToDelete] = useState(null);
   const toast = useToast();
 
+  useEffect(() => {
+    let active = true;
+    fetchAgendaEvents().then((loaded) => {
+      if (active) setEvents(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const monthCells = useMemo(() => buildMonthDays(viewYear, viewMonth), [viewYear, viewMonth]);
 
   const eventsByDateMap = useMemo(() => {
@@ -127,7 +138,7 @@ function Agenda() {
     setSelectedDate(getLocalDateString(now));
   }
 
-  function handleCreateEvent(event) {
+  async function handleCreateEvent(event) {
     event.preventDefault();
     if (isSubmitting) return;
 
@@ -136,7 +147,7 @@ function Agenda() {
     setIsSubmitting(true);
 
     try {
-      createAgendaEvent({
+      await createAgendaEventApi({
         titulo,
         fecha: selectedDate,
         tipo,
@@ -162,12 +173,17 @@ function Agenda() {
     setEventToDelete(ev);
   }
 
-  function confirmDeleteEvent() {
+  async function confirmDeleteEvent() {
     if (!eventToDelete) return;
-    deleteAgendaEvent(eventToDelete.id);
-    setEvents(getAgendaEvents());
-    toast.success("Evento eliminado de tu agenda.");
-    setEventToDelete(null);
+    try {
+      await deleteAgendaEventApi(eventToDelete.id);
+      setEvents(getAgendaEvents());
+      toast.success("Evento eliminado de tu agenda.");
+    } catch (err) {
+      toast.error(err.message || "No se pudo eliminar el evento.");
+    } finally {
+      setEventToDelete(null);
+    }
   }
 
   return (

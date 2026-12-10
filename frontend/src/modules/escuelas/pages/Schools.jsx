@@ -5,7 +5,7 @@ import { getSchools, getSchoolById, getSchoolStudentCount, deleteSchool } from "
 import { logout } from "@/modules/auth";
 import { SchoolIcon, PlusIcon, CalendarIcon } from "@/shared/components/Icon";
 import { useToast } from "@/shared/components/ToastContext";
-import { getTodayAgendaEvents } from "@/modules/agenda";
+import { fetchAgendaEvents, getTodayAgendaEvents } from "@/modules/agenda";
 import "@/modules/agenda/styles/Agenda.css";
 import "../styles/Schools.css";
 
@@ -15,13 +15,17 @@ function Schools() {
     const [schoolList, setSchoolList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
-    const todayEvents = getTodayAgendaEvents();
+    const [todayEvents, setTodayEvents] = useState(() => getTodayAgendaEvents());
 
     async function fetchSchools() {
         setLoading(true);
         setLoadError("");
         try {
-            const schoolsFromService = await getSchools();
+            const [schoolsFromService, agendaEvents] = await Promise.all([
+                getSchools(),
+                fetchAgendaEvents().catch(() => getTodayAgendaEvents()),
+            ]);
+            setTodayEvents(getTodayAgendaEvents(new Date(), agendaEvents));
             const enrichedSchools = await Promise.all(
                 schoolsFromService.map(async (school) => {
                     try {
